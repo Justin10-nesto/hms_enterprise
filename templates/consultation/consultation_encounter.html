@@ -1,0 +1,563 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Clinical Charting | {{ consultation.patient.full_name }} | AURA HMS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .body-map-container {
+        position: relative;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        cursor: crosshair;
+        user-select: none;
+        overflow: hidden;
+    }
+    .body-map-svg {
+        width: 100%;
+        max-height: 420px;
+        display: block;
+        margin: 0 auto;
+    }
+    .body-pin {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 8px rgba(0,0,0,0.4);
+        cursor: pointer;
+        transition: transform 0.15s ease-in-out;
+        z-index: 10;
+    }
+    .body-pin:hover {
+        transform: translate(-50%, -50%) scale(1.3);
+    }
+    .body-pin.PAIN_TENDERNESS { background-color: #ef4444; }
+    .body-pin.WOUND_LACERATION { background-color: #dc2626; }
+    .body-pin.LESION_RASH { background-color: #f59e0b; }
+    .body-pin.SWELLING_EDEMA { background-color: #3b82f6; }
+    .body-pin.SURGICAL_SCAR { background-color: #6b7280; }
+    .body-pin.FRACTURE_DEFORMITY { background-color: #8b5cf6; }
+    .body-pin.OTHER { background-color: #10b981; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 text-muted small">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'consultation_list' %}" class="text-decoration-none">Consultations</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Encounter {{ consultation.consultation_number }}</li>
+            </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="h3 fw-bold text-dark mb-0">
+                <i class="bi bi-person-workspace text-primary me-2"></i>Doctor Clinical Charting Workstation
+            </h2>
+            <span class="badge {% if consultation.status == 'DRAFT' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                {{ consultation.get_status_display }}
+            </span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'consultation_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Consultations Directory
+        </a>
+    </div>
+</div>
+
+<!-- PATIENT CLINICAL HEADER BANNER -->
+<div class="card border-0 shadow-sm mb-4 bg-light">
+    <div class="card-body p-3">
+        <div class="row align-items-center">
+            <div class="col-lg-5">
+                <div class="d-flex align-items-center gap-2">
+                    <h4 class="fw-bold text-dark mb-0">{{ consultation.patient.full_name }}</h4>
+                    <span class="badge bg-secondary font-monospace">{{ consultation.patient.mrn }}</span>
+                </div>
+                <div class="small text-muted mt-1">
+                    <strong>Age/Gender:</strong> {{ consultation.patient.age_display }} &bull; {{ consultation.patient.gender }} &bull;
+                    <strong>Blood Group:</strong> <span class="badge bg-danger-subtle text-danger border border-danger">{{ consultation.patient.blood_group|default:"Unknown" }}</span>
+                </div>
+                <!-- Allergies -->
+                <div class="mt-2">
+                    <span class="small fw-bold text-danger me-1"><i class="bi bi-shield-slash-fill"></i> Allergies:</span>
+                    {% if consultation.patient.allergies.all %}
+                        {% for allergy in consultation.patient.allergies.all %}
+                        <span class="badge bg-danger text-white me-1">{{ allergy.allergen }} ({{ allergy.get_severity_display }})</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="badge bg-success-subtle text-success border border-success small">NKDA</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Triage & Vitals Snapshot -->
+            <div class="col-lg-7 mt-3 mt-lg-0 border-start ps-lg-4">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <div class="small text-muted text-uppercase fw-semibold">Triage Intake Snapshot</div>
+                        {% if latest_vitals %}
+                        <div class="small fw-semibold text-dark mt-1">
+                            <span class="me-2"><strong>BP:</strong> {{ latest_vitals.blood_pressure }} mmHg</span>
+                            <span class="me-2"><strong>HR:</strong> {{ latest_vitals.heart_rate }} bpm</span>
+                            <span class="me-2"><strong>RR:</strong> {{ latest_vitals.respiratory_rate }}/min</span>
+                            <span class="me-2"><strong>SpO2:</strong> {{ latest_vitals.oxygen_saturation }}%</span>
+                            <span><strong>Temp:</strong> {{ latest_vitals.temperature }}°C</span>
+                        </div>
+                        {% else %}
+                        <span class="small text-muted">No triage vitals recorded for this encounter.</span>
+                        {% endif %}
+                    </div>
+                    {% if latest_ews %}
+                    <div class="text-end">
+                        <span class="badge rounded-pill {% if latest_ews.risk_level == 'HIGH' %}bg-danger{% elif latest_ews.risk_level == 'MEDIUM' %}bg-warning text-dark{% else %}bg-success{% endif %} fs-6 px-3 py-1">
+                            NEWS2: {{ latest_ews.total_score }} ({{ latest_ews.get_risk_level_display }})
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Longitudinal Problems Quick Strip -->
+                <div class="mt-2 pt-2 border-top small d-flex align-items-center gap-1 flex-wrap">
+                    <span class="fw-bold text-muted me-1"><i class="bi bi-clock-history"></i> Chronic Problems:</span>
+                    {% for prob in active_problems %}
+                    <span class="badge bg-info-subtle text-info-emphasis border border-info">{{ prob.condition_name }}</span>
+                    {% empty %}
+                    <span class="text-muted small">None recorded</span>
+                    {% endfor %}
+                    <a href="{% url 'problem_list_manage' consultation.patient.mrn %}" class="small text-primary text-decoration-none ms-1">+ Manage</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- LEFT 7 COLS: STRUCTURED SOAP CHARTING -->
+    <div class="col-lg-7">
+        <form method="POST" id="soapForm">
+            {% csrf_token %}
+            <input type="hidden" name="action" id="formAction" value="save_soap">
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-bold text-dark mb-0">
+                        <i class="bi bi-file-earmark-medical text-primary me-2"></i>Structured Clinical SOAP Note
+                    </h5>
+                    <span class="badge bg-light text-secondary border font-monospace">{{ consultation.consultation_number }}</span>
+                </div>
+                <div class="card-body p-4">
+                    <!-- S: Subjective -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-primary">
+                            <i class="bi bi-chat-left-text me-1"></i> Subjective (S)
+                        </label>
+                        {{ soap_form.subjective }}
+                        <div class="form-text">Chief complaint, History of Present Illness (HPI), Review of Systems (ROS).</div>
+                    </div>
+
+                    <!-- O: Objective -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-success">
+                            <i class="bi bi-eye me-1"></i> Objective (O)
+                        </label>
+                        {{ soap_form.objective }}
+                        <div class="form-text">Physical examination findings, general condition, cardiovascular, respiratory, abdominal, neurological exams.</div>
+                    </div>
+
+                    <!-- A: Assessment -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-warning-emphasis">
+                            <i class="bi bi-clipboard2-pulse me-1"></i> Assessment (A)
+                        </label>
+                        {{ soap_form.assessment }}
+                        <div class="form-text">Clinical synthesis, working diagnoses, disease severity, and differential logic.</div>
+                    </div>
+
+                    <!-- P: Plan -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-info-emphasis">
+                            <i class="bi bi-check2-square me-1"></i> Plan (P)
+                        </label>
+                        {{ soap_form.plan }}
+                        <div class="form-text">Diagnostic orders, medication regimen, nursing instructions, and patient education.</div>
+                    </div>
+
+                    <div class="row g-3 pt-3 border-top">
+                        <!-- Primary ICD-10 Selection -->
+                        <div class="col-md-7">
+                            <label class="form-label fw-bold text-dark">
+                                Primary ICD-10 Diagnosis <span class="text-danger">*</span>
+                            </label>
+                            {{ soap_form.primary_icd10 }}
+                            <div class="form-text text-danger">Mandatory to finalize and lock the clinical note.</div>
+                        </div>
+
+                        <!-- Disposition -->
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold text-dark">Patient Disposition</label>
+                            {{ soap_form.disposition }}
+                        </div>
+
+                        <!-- Follow-up Date -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Scheduled Follow-up Date</label>
+                            {{ soap_form.follow_up_date }}
+                        </div>
+
+                        <!-- Confidential Notes -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Confidential Clinician Notes</label>
+                            {{ soap_form.confidential_clinical_notes }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-light py-3 d-flex justify-content-between align-items-center">
+                    <button type="submit" onclick="document.getElementById('formAction').value='save_soap';" class="btn btn-outline-primary">
+                        <i class="bi bi-save me-1"></i> Save SOAP Draft
+                    </button>
+                    <button type="submit" onclick="document.getElementById('formAction').value='finalize_encounter'; return confirm('Electronically sign and finalize this clinical encounter? This will lock the record and trigger billing.');" class="btn btn-success fw-bold px-4">
+                        <i class="bi bi-shield-check me-1"></i> Finalize & Sign Note
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- RIGHT 5 COLS: DIAGNOSTICS, CPOE ORDERS & ANATOMICAL MAPPING -->
+    <div class="col-lg-5">
+        <!-- 1. DIAGNOSIS CODING (ICD-10) DRAWER -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold text-dark mb-0">
+                    <i class="bi bi-tags-fill text-primary me-2"></i>Coded Diagnoses (ICD-10)
+                </h5>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addDiagnosisModal">
+                    <i class="bi bi-plus-circle me-1"></i> Code Diagnosis
+                </button>
+            </div>
+            <div class="card-body p-3">
+                {% if consultation.diagnoses.all %}
+                <ul class="list-group list-group-flush">
+                    {% for diag in consultation.diagnoses.all %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <div>
+                            <span class="badge bg-primary-subtle text-primary border border-primary font-monospace">{{ diag.icd10.code }}</span>
+                            <span class="fw-semibold text-dark">{{ diag.icd10.description }}</span>
+                            <div class="small text-muted">
+                                {{ diag.get_diagnosis_type_display }} &bull; {{ diag.get_certainty_display }}
+                                {% if diag.clinical_notes %}&bull; <em>{{ diag.clinical_notes }}</em>{% endif %}
+                            </div>
+                        </div>
+                        <a href="{% url 'diagnosis_delete' diag.id %}" class="btn btn-sm text-danger" title="Remove Diagnosis" onclick="return confirm('Remove diagnosis {{ diag.icd10.code }}?');">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="text-muted small text-center py-3">No secondary diagnoses coded yet. Click '+ Code Diagnosis' above.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 2. CPOE DIGITAL ORDER ENTRY PANEL -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold text-dark mb-0">
+                    <i class="bi bi-send-check-fill text-success me-2"></i>CPOE Clinical Orders
+                </h5>
+                <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#addCpoeModal">
+                    <i class="bi bi-plus-circle me-1"></i> Place Order
+                </button>
+            </div>
+            <div class="card-body p-3">
+                {% if consultation.orders.all %}
+                <div class="list-group list-group-flush">
+                    {% for order in consultation.orders.all %}
+                    <div class="list-group-item px-0 py-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <span class="badge {% if order.order_type == 'LABORATORY' %}bg-primary{% elif order.order_type == 'RADIOLOGY' %}bg-info text-white{% elif order.order_type == 'MEDICATION' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                    {{ order.get_order_type_display }}
+                                </span>
+                                {% if order.clinical_priority == 'STAT' %}
+                                <span class="badge bg-danger ms-1">STAT</span>
+                                {% elif order.clinical_priority == 'URGENT' %}
+                                <span class="badge bg-warning text-dark ms-1">URGENT</span>
+                                {% endif %}
+                                <strong class="ms-1">{{ order.description }}</strong>
+                            </div>
+                            {% if order.fulfillment_status == 'PENDING' %}
+                            <a href="{% url 'cpoe_order_delete' order.id %}" class="btn btn-sm text-danger p-0" title="Cancel Order" onclick="return confirm('Cancel CPOE Order?');">
+                                <i class="bi bi-x-circle"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                        {% if order.dosage_instructions %}
+                        <div class="small text-secondary"><strong>Rx:</strong> {{ order.dosage_instructions }}</div>
+                        {% endif %}
+                        <div class="small text-muted d-flex justify-content-between">
+                            <span>Status: <strong class="text-dark">{{ order.get_fulfillment_status_display }}</strong></span>
+                            <span class="font-monospace">{{ order.order_number }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-muted small text-center py-3">No CPOE orders entered. Click '+ Place Order' to order diagnostics or medications.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 3. INTERACTIVE 2D ANATOMICAL BODY DIAGRAM (SECTION 15) -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold text-dark mb-0">
+                    <i class="bi bi-person-arms-up text-danger me-2"></i>2D Anatomical Findings Map
+                </h5>
+                <span class="badge bg-light text-secondary border">Click Body to Pin</span>
+            </div>
+            <div class="card-body p-3">
+                <div class="body-map-container" id="bodyMapContainer">
+                    <!-- SVG Human Anatomical Silhouette -->
+                    <svg class="body-map-svg" viewBox="0 0 200 400" id="bodyMapSvg">
+                        <!-- Head & Neck -->
+                        <circle cx="100" cy="35" r="22" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                        <rect x="94" y="57" width="12" height="15" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
+                        <!-- Torso / Trunk -->
+                        <path d="M 65 72 L 135 72 L 125 190 L 75 190 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+                        <!-- Left Arm (viewer's left) -->
+                        <path d="M 65 72 L 40 140 L 30 200 L 40 205 L 52 145 L 70 85 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                        <!-- Right Arm (viewer's right) -->
+                        <path d="M 135 72 L 160 140 L 170 200 L 160 205 L 148 145 L 130 85 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                        <!-- Pelvis -->
+                        <polygon points="75,190 125,190 115,225 85,225" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+                        <!-- Left Leg (viewer's left) -->
+                        <path d="M 85 225 L 75 305 L 72 380 L 88 380 L 95 305 L 98 225 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                        <!-- Right Leg (viewer's right) -->
+                        <path d="M 115 225 L 125 305 L 128 380 L 112 380 L 105 305 L 102 225 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                        <!-- Landmarks -->
+                        <line x1="80" y1="110" x2="120" y2="110" stroke="#94a3b8" stroke-dasharray="2,2"/>
+                        <circle cx="100" cy="150" r="3" fill="#94a3b8"/>
+                    </svg>
+
+                    <!-- Render Existing Findings Pins -->
+                    {% for finding in consultation.anatomical_findings.all %}
+                    <div class="body-pin {{ finding.finding_type }}"
+                         style="left: {{ finding.coordinates_x }}%; top: {{ finding.coordinates_y }}%;"
+                         data-bs-toggle="tooltip"
+                         title="{{ finding.get_finding_type_display }} ({{ finding.get_severity_display }}): {{ finding.clinical_description }}">
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Findings Legend & List -->
+                <div class="mt-3">
+                    <div class="small fw-bold text-muted mb-2">Marked Anatomical Findings:</div>
+                    {% if consultation.anatomical_findings.all %}
+                    <ul class="list-group list-group-flush small">
+                        {% for finding in consultation.anatomical_findings.all %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
+                            <div>
+                                <span class="badge {% if finding.severity == 'SEVERE' %}bg-danger{% elif finding.severity == 'MODERATE' %}bg-warning text-dark{% else %}bg-info text-white{% endif %} me-1">
+                                    {{ finding.get_severity_display }}
+                                </span>
+                                <strong>{{ finding.get_finding_type_display }}</strong> on {{ finding.get_body_region_display }}
+                                <div class="text-secondary small">{{ finding.clinical_description }}</div>
+                            </div>
+                            <a href="{% url 'anatomical_finding_delete' finding.id %}" class="btn btn-sm text-danger p-0" title="Delete marker" onclick="return confirm('Delete marker?');">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <div class="small text-muted text-center py-2">No physical findings pinned. Click anywhere on the silhouette above to record a focal finding.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: ADD DIAGNOSIS (ICD-10) -->
+<div class="modal fade" id="addDiagnosisModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_diagnosis">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Code Clinical Diagnosis</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">ICD-10 Catalog Code <span class="text-danger">*</span></label>
+                        {{ diag_form.icd10 }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Diagnosis Role</label>
+                        {{ diag_form.diagnosis_type }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Diagnostic Certainty</label>
+                        {{ diag_form.certainty }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Clinical Qualifier / Notes</label>
+                        {{ diag_form.clinical_notes }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-bold">Add Diagnosis</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: PLACE CPOE ORDER -->
+<div class="modal fade" id="addCpoeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_cpoe">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">CPOE Provider Order Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Order Category <span class="text-danger">*</span></label>
+                        {{ cpoe_form.order_type }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Clinical Priority <span class="text-danger">*</span></label>
+                        {{ cpoe_form.clinical_priority }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Order Description / Test / Drug <span class="text-danger">*</span></label>
+                        {{ cpoe_form.description }}
+                    </div>
+                    <div class="mb-3" id="rx_dosage_container">
+                        <label class="form-label fw-semibold">Prescription Dosage & Frequency</label>
+                        {{ cpoe_form.dosage_instructions }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Clinical Indication & Special Instructions</label>
+                        {{ cpoe_form.instructions }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success fw-bold">Submit Digital Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: ADD ANATOMICAL FINDING -->
+<div class="modal fade" id="addAnatomicalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_anatomical">
+                {{ anatomical_form.coordinates_x }}
+                {{ anatomical_form.coordinates_y }}
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Pin Anatomical Finding</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Body View</label>
+                        {{ anatomical_form.body_view }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Anatomical Region <span class="text-danger">*</span></label>
+                        {{ anatomical_form.body_region }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Finding Type <span class="text-danger">*</span></label>
+                        {{ anatomical_form.finding_type }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Severity</label>
+                        {{ anatomical_form.severity }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Clinical Description <span class="text-danger">*</span></label>
+                        {{ anatomical_form.clinical_description }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger fw-bold">Save Marker</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Anatomical interactive canvas click-to-pin
+    const bodyContainer = document.getElementById('bodyMapContainer');
+    const coordXInput = document.getElementById('coord_x_input');
+    const coordYInput = document.getElementById('coord_y_input');
+    const regionSelect = document.getElementById('body_region_select');
+    const modalEl = document.getElementById('addAnatomicalModal');
+    const modal = new bootstrap.Modal(modalEl);
+
+    if (bodyContainer) {
+        bodyContainer.addEventListener('click', function(e) {
+            if (e.target.classList.contains('body-pin')) return;
+            const rect = bodyContainer.getBoundingClientRect();
+            const xPercent = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
+            const yPercent = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
+
+            coordXInput.value = xPercent;
+            coordYInput.value = yPercent;
+
+            // Guess anatomical region based on Y percentage
+            if (yPercent < 20) {
+                regionSelect.value = 'HEAD_NECK';
+            } else if (yPercent >= 20 && yPercent < 45) {
+                if (xPercent < 35) regionSelect.value = 'UPPER_EXTREMITY_RIGHT';
+                else if (xPercent > 65) regionSelect.value = 'UPPER_EXTREMITY_LEFT';
+                else regionSelect.value = 'CHEST_THORAX';
+            } else if (yPercent >= 45 && yPercent < 60) {
+                if (xPercent < 35) regionSelect.value = 'UPPER_EXTREMITY_RIGHT';
+                else if (xPercent > 65) regionSelect.value = 'UPPER_EXTREMITY_LEFT';
+                else regionSelect.value = 'ABDOMEN';
+            } else if (yPercent >= 60 && yPercent < 70) {
+                regionSelect.value = 'PELVIS_GROIN';
+            } else {
+                if (xPercent <= 50) regionSelect.value = 'LOWER_EXTREMITY_RIGHT';
+                else regionSelect.value = 'LOWER_EXTREMITY_LEFT';
+            }
+
+            modal.show();
+        });
+    }
+});
+</script>
+{% endblock %}

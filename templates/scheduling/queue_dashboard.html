@@ -1,0 +1,150 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Waiting Room Queue Management - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Waiting Room Live Token Queues</h3>
+        <p class="text-muted small mb-0">Dynamic digital queuing, sound chime paging, and live patient intake tracking</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'live_tv_display' %}" target="_blank" class="btn btn-outline-info text-dark fw-semibold">
+            <i class="bi bi-tv me-1"></i> Launch TV Lobby Display
+        </a>
+        <a href="{% url 'token_workstation' %}" class="btn btn-outline-primary">
+            <i class="bi bi-megaphone me-1"></i> Clinician Call Workstation
+        </a>
+        <a href="{% url 'token_issue' %}" class="btn btn-primary">
+            <i class="bi bi-ticket-perforated me-1"></i> Issue Token Ticket
+        </a>
+    </div>
+</div>
+
+<!-- QUEUE STATUS CARDS -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card card-hms p-3 border-start border-4 border-warning">
+            <span class="text-muted small text-uppercase fw-bold">Currently Waiting</span>
+            <h3 class="fw-bold mt-1 mb-0 text-warning">{{ waiting_count }}</h3>
+            <small class="text-muted">Patients waiting in reception / lobby</small>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card card-hms p-3 border-start border-4 border-primary">
+            <span class="text-muted small text-uppercase fw-bold">Now Called / In Session</span>
+            <h3 class="fw-bold mt-1 mb-0 text-primary">{{ called_count }}</h3>
+            <small class="text-muted">Active in examination suites</small>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card card-hms p-3 border-start border-4 border-success">
+            <span class="text-muted small text-uppercase fw-bold">Concluded Today</span>
+            <h3 class="fw-bold mt-1 mb-0 text-success">{{ completed_count }}</h3>
+            <small class="text-success">Finished clinical consultations</small>
+        </div>
+    </div>
+</div>
+
+<!-- ACTIVE TOKENS TABLE -->
+<div class="card card-hms shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-ticket-detailed text-primary me-2"></i> Today's Queue Tokens</h6>
+        <span class="badge bg-primary rounded-pill">{{ tokens.count }} Total Today</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase text-muted">
+                <tr>
+                    <th>Token #</th>
+                    <th>Patient</th>
+                    <th>Department / Room</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Issued At</th>
+                    <th>Wait Time</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tokens %}
+                <tr class="{% if t.status == 'CALLED' %}table-primary{% elif t.priority == 'EMERGENCY' %}table-danger{% endif %}">
+                    <td>
+                        <span class="mono fw-bold fs-6 text-primary">{{ t.token_number }}</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'patient_detail' t.patient.mrn %}" class="fw-bold text-dark text-decoration-none">
+                            {{ t.patient.full_name }}
+                        </a>
+                        <div class="mono small text-muted">{{ t.patient.mrn }}</div>
+                    </td>
+                    <td>
+                        <strong>{{ t.department }}</strong>
+                        <div class="small text-muted"><i class="bi bi-door-closed me-1"></i>{{ t.room_number }}</div>
+                    </td>
+                    <td>
+                        {% if t.priority == 'EMERGENCY' %}
+                        <span class="badge badge-acuity-red">EMERGENCY</span>
+                        {% elif t.priority == 'URGENT' %}
+                        <span class="badge badge-acuity-yellow">URGENT</span>
+                        {% elif t.priority == 'VIP' %}
+                        <span class="badge bg-info text-dark">VIP</span>
+                        {% else %}
+                        <span class="badge badge-acuity-green">NORMAL</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if t.status == 'ISSUED' %}
+                        <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> Waiting</span>
+                        {% elif t.status == 'CALLED' %}
+                        <span class="badge bg-primary"><i class="bi bi-megaphone-fill"></i> Called</span>
+                        {% elif t.status == 'IN_CONSULTATION' %}
+                        <span class="badge bg-info text-dark"><i class="bi bi-person-workspace"></i> In Consult</span>
+                        {% elif t.status == 'COMPLETED' %}
+                        <span class="badge bg-success"><i class="bi bi-check2"></i> Completed</span>
+                        {% elif t.status == 'NO_SHOW' %}
+                        <span class="badge bg-danger">No-Show</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Cancelled</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ t.issued_at|date:"H:i" }}</td>
+                    <td class="small">
+                        {% if t.wait_time_minutes %}
+                        {{ t.wait_time_minutes }} mins
+                        {% else %}
+                        {{ t.issued_at|timesince }}
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'token_ticket_print' t.id %}" class="btn btn-outline-secondary" title="Print Token Ticket" target="_blank">
+                                <i class="bi bi-printer"></i>
+                            </a>
+                            {% if t.status == 'ISSUED' %}
+                            <a href="{% url 'token_action' t.id 'recall' %}" class="btn btn-outline-primary" title="Call to Room">
+                                <i class="bi bi-megaphone"></i> Call
+                            </a>
+                            {% elif t.status == 'CALLED' %}
+                            <a href="{% url 'token_action' t.id 'in_consultation' %}" class="btn btn-outline-info" title="Start Consultation">
+                                <i class="bi bi-play-circle"></i> Start
+                            </a>
+                            <a href="{% url 'token_action' t.id 'recall' %}" class="btn btn-outline-secondary" title="Recall">
+                                <i class="bi bi-volume-up"></i>
+                            </a>
+                            {% elif t.status == 'IN_CONSULTATION' %}
+                            <a href="{% url 'token_action' t.id 'complete' %}" class="btn btn-outline-success" title="Conclude Session">
+                                <i class="bi bi-check2-circle"></i> Complete
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center py-5 text-muted">No queue tokens issued today.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

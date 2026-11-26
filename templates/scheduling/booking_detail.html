@@ -1,0 +1,116 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Appointment Chit - {{ booking.booking_reference }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Appointment Confirmation Chit</h3>
+        <p class="text-muted small mb-0">Reference: <span class="mono fw-bold text-primary">{{ booking.booking_reference }}</span></p>
+    </div>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer me-1"></i> Print Confirmation
+        </button>
+        {% if not request.user.is_patient %}
+        <a href="{% url 'token_issue' %}?booking={{ booking.id }}" class="btn btn-success">
+            <i class="bi bi-ticket-perforated me-1"></i> Check-in & Issue Token
+        </a>
+        <a href="{% url 'booking_list' %}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-1"></i> Appointments List
+        </a>
+        {% else %}
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-1"></i> My Portal Dashboard
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card card-hms shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="row align-items-center border-bottom pb-4 mb-4">
+            <div class="col-md-8">
+                <span class="badge {% if booking.status == 'CONFIRMED' or booking.status == 'SCHEDULED' %}bg-primary{% elif booking.status == 'CHECKED_IN' %}bg-info text-dark{% elif booking.status == 'COMPLETED' %}bg-success{% else %}bg-secondary{% endif %} fs-6 mb-2">
+                    {{ booking.get_status_display }}
+                </span>
+                <h4 class="fw-bold text-dark mb-1">{{ booking.patient.full_name }}</h4>
+                <div class="mono text-muted small">MRN: {{ booking.patient.mrn }} &bull; Phone: {{ booking.patient.phone }}</div>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <div class="p-3 bg-light rounded border text-center">
+                    <span class="text-muted small text-uppercase fw-bold d-block">Booking Reference</span>
+                    <span class="mono fs-5 fw-bold text-primary">{{ booking.booking_reference }}</span>
+                    <div class="text-muted small mt-1">Booked: {{ booking.booked_at|date:"M d, Y H:i" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-person-badge me-2"></i> Clinical Session Information</h6>
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-muted" style="width: 140px;">Specialist:</td>
+                        <td><strong>Dr. {{ booking.practitioner.full_name }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Department:</td>
+                        <td>{{ booking.practitioner.department|default:"General Medicine" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Clinic Room:</td>
+                        <td><span class="badge bg-light text-dark border">{{ booking.slot.clinic_room }}</span></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Appointment Date:</td>
+                        <td><strong>{{ booking.appointment_date|date:"l, F d, Y" }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Session Time:</td>
+                        <td><span class="mono fw-bold text-primary">{{ booking.slot.start_time|time:"H:i" }} - {{ booking.slot.end_time|time:"H:i" }}</span></td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="col-md-6">
+                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-info-circle me-2"></i> Intake & Instructions</h6>
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-muted" style="width: 140px;">Modality:</td>
+                        <td>{{ booking.get_appointment_type_display }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Channel:</td>
+                        <td>{{ booking.get_channel_display }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Chief Complaint:</td>
+                        <td>{{ booking.chief_complaint|default:"Standard consultation" }}</td>
+                    </tr>
+                    {% if booking.cancellation_reason %}
+                    <tr>
+                        <td class="text-danger">Cancellation Note:</td>
+                        <td class="text-danger">{{ booking.cancellation_reason }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="text-muted small">Please report to reception 15 minutes before your slot for vitals intake and digital token issuance.</span>
+            {% if booking.status != 'CANCELLED' and booking.status != 'COMPLETED' %}
+            <div class="d-flex gap-2">
+                <a href="{% url 'booking_reschedule' booking.id %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-clock-history me-1"></i> Reschedule
+                </a>
+                <a href="{% url 'booking_cancel' booking.id %}" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-x-circle me-1"></i> Cancel Appointment
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

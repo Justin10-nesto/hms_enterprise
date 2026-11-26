@@ -3,10 +3,18 @@
 {% block title %}Patient Ledgers & Cashier Desk - Enterprise HMS{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
         <h3 class="fw-bold mb-1">Revenue Cycle Management (RCM) & Cashier Settlement Desk</h3>
         <p class="text-muted small mb-0">Unified charge aggregation, split-billing engine, and financial clearance gatekeeping</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'patient_list' %}" class="btn btn-outline-success">
+            <i class="bi bi-plus-circle me-1"></i> Add Manual Charge
+        </a>
+        <a href="{% url 'patient_list' %}" class="btn btn-primary">
+            <i class="bi bi-receipt me-1"></i> Settle Patient Bill
+        </a>
     </div>
 </div>
 
@@ -44,9 +52,14 @@
                             <td class="text-primary">${{ inv.insurance_covered }}</td>
                             <td><strong class="text-danger fs-6">${{ inv.balance_due }}</strong></td>
                             <td class="text-end">
-                                <a href="{% url 'invoice_detail' inv.id %}" class="btn btn-sm btn-primary">
-                                    <i class="bi bi-cash-coin"></i> Collect & Clear
-                                </a>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'invoice_detail' inv.id %}" class="btn btn-primary">
+                                        <i class="bi bi-cash-coin me-1"></i> Collect & Clear
+                                    </a>
+                                    <a href="{% url 'invoice_void' inv.id %}" class="btn btn-outline-danger" title="Void Invoice" onclick="return confirm('Void this unpaid invoice?')">
+                                        <i class="bi bi-x-circle"></i>
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                         {% empty %}

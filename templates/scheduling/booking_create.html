@@ -1,0 +1,64 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Book Multi-Channel Appointment - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">Book Patient Appointment</h3>
+                <p class="text-muted small mb-0">Multi-Channel Intake: Reception Desk, Call Center, Walk-in, or Telehealth</p>
+            </div>
+            <a href="{% url 'booking_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Appointments List
+            </a>
+        </div>
+
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-calendar-plus text-primary me-2"></i> Appointment Details</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Patient</label>
+                        {{ form.patient }}
+                        <small class="text-muted">Search by Patient Name or MRN</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Available Clinician Slot</label>
+                        {{ form.slot }}
+                        <small class="text-muted">Displays only ready and available practitioner slots</small>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Appointment Type</label>
+                            {{ form.appointment_type }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Intake Channel</label>
+                            {{ form.channel }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Chief Complaint / Referral Purpose</label>
+                        {{ form.chief_complaint }}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'booking_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check2-circle me-1"></i> Confirm Appointment Booking
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

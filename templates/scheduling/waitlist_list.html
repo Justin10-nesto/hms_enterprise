@@ -1,0 +1,146 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Patient Waitlist Management - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Over-Capacity Waitlist Management</h3>
+        <p class="text-muted small mb-0">Automated queue prioritization and backfill promotion when scheduled slots are cancelled</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'booking_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-calendar-event me-1"></i> Appointments
+        </a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addWaitlistModal">
+            <i class="bi bi-person-plus me-1"></i> + Add to Waitlist
+        </button>
+    </div>
+</div>
+
+<div class="card card-hms shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase text-muted">
+                <tr>
+                    <th>Patient / MRN</th>
+                    <th>Requested Clinician</th>
+                    <th>Department</th>
+                    <th>Preferred Date</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Notes</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in entries %}
+                <tr>
+                    <td>
+                        <a href="{% url 'patient_detail' w.patient.mrn %}" class="fw-bold text-dark text-decoration-none">
+                            {{ w.patient.full_name }}
+                        </a>
+                        <div class="mono small text-muted">{{ w.patient.mrn }}</div>
+                    </td>
+                    <td>
+                        {% if w.practitioner %}
+                        <strong>Dr. {{ w.practitioner.full_name }}</strong>
+                        {% else %}
+                        <span class="text-muted">Any Available Specialist</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ w.department }}</td>
+                    <td><strong>{{ w.preferred_date|date:"M d, Y" }}</strong></td>
+                    <td>
+                        {% if w.priority == 'EMERGENCY' %}
+                        <span class="badge badge-acuity-red">EMERGENCY</span>
+                        {% elif w.priority == 'URGENT' %}
+                        <span class="badge badge-acuity-yellow">URGENT</span>
+                        {% else %}
+                        <span class="badge badge-acuity-green">NORMAL</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if w.status == 'PENDING' %}
+                        <span class="badge bg-warning text-dark">Awaiting Slot</span>
+                        {% elif w.status == 'OFFERED' %}
+                        <span class="badge bg-info text-dark">Slot Offered</span>
+                        {% elif w.status == 'CONVERTED' %}
+                        <span class="badge bg-success">Converted to Booking</span>
+                        {% elif w.status == 'CANCELLED' %}
+                        <span class="badge bg-secondary">Cancelled</span>
+                        {% else %}
+                        <span class="badge bg-light text-muted border">Expired</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted" style="max-width: 200px;">{{ w.notes|default:"-" }}</td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            {% if w.status == 'PENDING' or w.status == 'OFFERED' %}
+                            <a href="{% url 'waitlist_convert' w.id %}" class="btn btn-outline-success" title="Convert to Confirmed Appointment">
+                                <i class="bi bi-calendar-check"></i> Convert
+                            </a>
+                            <a href="{% url 'waitlist_cancel' w.id %}" class="btn btn-outline-danger" title="Remove from Waitlist">
+                                <i class="bi bi-x-circle"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center py-5 text-muted">No patients currently on the waitlist.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Add Waitlist Entry -->
+<div class="modal fade" id="addWaitlistModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-person-plus text-primary me-2"></i> Add Patient to Waitlist</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'waitlist_create' %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Patient</label>
+                        {{ form.patient }}
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Preferred Doctor</label>
+                            {{ form.practitioner }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Clinical Department</label>
+                            {{ form.department }}
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Preferred Date</label>
+                            {{ form.preferred_date }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Clinical Urgency</label>
+                            {{ form.priority }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Clinical Justification & Notes</label>
+                        {{ form.notes }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add to Waitlist</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

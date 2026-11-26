@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waiting Room TV Queue Display - Enterprise HMS</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --accent-cyan: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-yellow: #facc15;
+            --accent-red: #ef4444;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #ffffff;
+            font-family: 'Inter', -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Top Banner */
+        .tv-header {
+            background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
+            border-bottom: 2px solid rgba(56, 189, 248, 0.3);
+            padding: 12px 30px;
+        }
+
+        /* Hero Calling Card */
+        .now-calling-card {
+            background: radial-gradient(circle at top right, #1e3a8a 0%, #0f172a 100%);
+            border: 3px solid var(--accent-cyan);
+            border-radius: 20px;
+            box-shadow: 0 0 40px rgba(56, 189, 248, 0.25);
+            animation: pulse-glow 3s infinite ease-in-out;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.25); }
+            50% { box-shadow: 0 0 60px rgba(56, 189, 248, 0.5); }
+        }
+
+        .hero-token {
+            font-size: 8rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #ffffff;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+            line-height: 1;
+        }
+
+        .hero-room {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--accent-yellow);
+        }
+
+        /* Queue List Items */
+        .queue-item {
+            background-color: var(--card-dark);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 14px 20px;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+        }
+
+        /* Ticker Footer */
+        .tv-ticker {
+            background-color: #0284c7;
+            color: #ffffff;
+            padding: 10px 24px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP HEADER -->
+    <header class="tv-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-hospital fs-1 text-info"></i>
+            <div>
+                <h3 class="fw-bold mb-0 text-white tracking-wide">ENTERPRISE HMS &bull; LIVE OUTPATIENT QUEUE</h3>
+                <span class="text-info small text-uppercase fw-bold">Department: {{ department|default:"Main Outpatient Ambulatory Center" }}</span>
+            </div>
+        </div>
+        <div class="text-end">
+            <div id="liveClock" class="fs-2 fw-bold text-white mono">00:00:00</div>
+            <div class="text-secondary small">{{ now|date:"l, F d, Y" }}</div>
+        </div>
+    </header>
+
+    <!-- MAIN DISPLAY GRID -->
+    <main class="container-fluid flex-grow-1 p-4 d-flex">
+        <div class="row g-4 w-100 align-items-stretch">
+            
+            <!-- LEFT: NOW CALLING HERO BOARD -->
+            <div class="col-lg-7 d-flex flex-column">
+                <div class="now-calling-card p-4 flex-grow-1 d-flex flex-column justify-content-center text-center">
+                    <div class="d-inline-flex justify-content-center align-items-center gap-2 mb-2">
+                        <span class="badge bg-danger fs-5 px-3 py-2 text-uppercase">
+                            <i class="bi bi-volume-up-fill me-1"></i> NOW SERVING
+                        </span>
+                    </div>
+
+                    <div id="heroToken" class="hero-token mono my-3">
+                        {% if state.currently_called %}
+                        {{ state.currently_called.0.token_number }}
+                        {% else %}
+                        ---
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-center align-items-center gap-4 my-2">
+                        <div>
+                            <span class="text-secondary small text-uppercase fw-bold d-block">PROCEED TO</span>
+                            <div id="heroRoom" class="hero-room mono">
+                                {% if state.currently_called %}
+                                {{ state.currently_called.0.room_number }}
+                                {% else %}
+                                PLEASE WAIT
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="heroDoctor" class="text-light fs-4 mt-2">
+                        {% if state.currently_called and state.currently_called.0.practitioner__last_name %}
+                        Attending: <strong>Dr. {{ state.currently_called.0.practitioner__last_name }}</strong> ({{ state.currently_called.0.department }})
+                        {% else %}
+                        Awaiting next patient call
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: PREVIOUSLY CALLED & UPCOMING QUEUE -->
+            <div class="col-lg-5 d-flex flex-column gap-3">
+                <!-- RECENTLY CALLED -->
+                <div class="card bg-transparent border-0 flex-grow-1 d-flex flex-column">
+                    <h5 class="fw-bold text-info mb-3"><i class="bi bi-broadcast me-2"></i> RECENT CALLS</h5>
+                    <div id="recentCallsList" class="flex-grow-1">
+                        {% for c in state.currently_called %}
+                        {% if forloop.counter > 1 %}
+                        <div class="queue-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="mono fs-3 fw-bold text-white">{{ c.token_number }}</span>
+                                <span class="badge bg-primary ms-2">{{ c.priority }}</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="fs-4 fw-bold text-warning mono">{{ c.room_number }}</span>
+                                <div class="text-muted small">Dr. {{ c.practitioner__last_name|default:"Physician" }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% empty %}
+                        <div class="text-secondary small">No prior calls recorded.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- WAITING COUNTER TILE -->
+                <div class="card bg-dark border border-secondary p-3 text-center">
+                    <div class="row align-items-center">
+                        <div class="col-6 border-end border-secondary">
+                            <span class="text-muted small text-uppercase fw-bold d-block">PATIENTS WAITING</span>
+                            <h2 id="waitingCount" class="fw-bold text-warning mb-0 mono">{{ state.waiting_count }}</h2>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted small text-uppercase fw-bold d-block">SERVED TODAY</span>
+                            <h2 id="completedCount" class="fw-bold text-success mb-0 mono">{{ state.completed_count }}</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- BOTTOM TICKER -->
+    <footer class="tv-ticker d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-bell-fill me-2"></i>
+            Please prepare your insurance policy card and identification. When your token number appears, proceed promptly to the designated station.
+        </div>
+        <button id="enableAudioBtn" class="btn btn-sm btn-dark text-white border-0 py-0 px-2" style="font-size: 0.75rem;" onclick="enableAudio()">
+            <i class="bi bi-volume-up"></i> Enable Voice Audio
+        </button>
+    </footer>
+
+    <!-- JAVASCRIPT: CLOCK, POLLING, AUDIO CHIME & SPEECH -->
+    <script>
+        let audioEnabled = false;
+        let lastAnnouncedToken = "{{ state.currently_called.0.token_number|default:'' }}";
+
+        // Live Clock
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            document.getElementById('liveClock').innerText = timeStr;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function enableAudio() {
+            audioEnabled = true;
+            document.getElementById('enableAudioBtn').classList.remove('btn-dark');
+            document.getElementById('enableAudioBtn').classList.add('btn-success');
+            document.getElementById('enableAudioBtn').innerText = 'Audio Active';
+            playChime();
+        }
+
+        function playChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15); // A5
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.8);
+            } catch (e) {
+                console.log("AudioContext blocked or uninitialized", e);
+            }
+        }
+
+        function speakAnnouncement(token, room) {
+            if (!audioEnabled || !('speechSynthesis' in window)) return;
+            playChime();
+            setTimeout(() => {
+                const text = `Token number ${token.split('').join(' ')}, please proceed to ${room}`;
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.9;
+                utterance.pitch = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }, 600);
+        }
+
+        // Auto Polling API every 4 seconds
+        function pollQueue() {
+            const dept = "{{ department|default:'' }}";
+            fetch(`/scheduling/api/queue-state/?dept=${encodeURIComponent(dept)}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('waitingCount').innerText = data.waiting_count;
+                    document.getElementById('completedCount').innerText = data.completed_count;
+
+                    if (data.currently_called && data.currently_called.length > 0) {
+                        const top = data.currently_called[0];
+                        document.getElementById('heroToken').innerText = top.token_number;
+                        document.getElementById('heroRoom').innerText = top.room_number || "Room 1";
+                        document.getElementById('heroDoctor').innerHTML = top.practitioner__last_name ?
+                            `Attending: <strong>Dr. ${top.practitioner__last_name}</strong> (${top.department})` :
+                            `Department: <strong>${top.department}</strong>`;
+
+                        // Trigger audio chime if new token called
+                        if (top.token_number !== lastAnnouncedToken) {
+                            lastAnnouncedToken = top.token_number;
+                            speakAnnouncement(top.token_number, top.room_number || "Room 1");
+                        }
+
+                        // Update recent list
+                        let recentHtml = '';
+                        for (let i = 1; i < data.currently_called.length; i++) {
+                            const c = data.currently_called[i];
+                            recentHtml += `
+                                <div class="queue-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="mono fs-3 fw-bold text-white">${c.token_number}</span>
+                                        <span class="badge bg-primary ms-2">${c.priority}</span>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="fs-4 fw-bold text-warning mono">${c.room_number || 'Room 1'}</span>
+                                        <div class="text-muted small">Dr. ${c.practitioner__last_name || 'Physician'}</div>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                        document.getElementById('recentCallsList').innerHTML = recentHtml || '<div class="text-secondary small">No prior calls recorded.</div>';
+                    }
+                })
+                .catch(err => console.error("Poll error:", err));
+        }
+
+        setInterval(pollQueue, 4000);
+    </script>
+</body>
+</html>

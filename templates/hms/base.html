@@ -374,6 +374,22 @@
                 </div>
             </div>
 
+            <!-- Appointments Dropdown for Patient -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treePatientAppts" aria-expanded="true">
+                    <div><i class="bi bi-calendar2-check main-icon text-info"></i> My Appointments</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse show tree-submenu" id="treePatientAppts">
+                    <a href="{% url 'booking_list' %}" class="tree-sublink">
+                        <i class="bi bi-calendar3 me-2"></i> Scheduled Consultations
+                    </a>
+                    <a href="{% url 'portal_booking_create' %}" class="tree-sublink text-info">
+                        <i class="bi bi-calendar-plus me-2"></i> Book Doctor Appointment
+                    </a>
+                </div>
+            </div>
+
             {% else %}
             <!-- ======================================================= -->
             <!-- HOSPITAL WORKFORCE & CLINICAL TREE-VIEW NAVIGATION     -->
@@ -402,6 +418,40 @@
                 </div>
             </div>
 
+            <!-- 2. Scheduling & Live Queues Tree -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeScheduling" aria-expanded="true">
+                    <div><i class="bi bi-calendar2-range main-icon text-primary"></i> Scheduling & Live Queues</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse show tree-submenu" id="treeScheduling">
+                    <a href="{% url 'booking_list' %}" class="tree-sublink {% if request.resolver_match.url_name == 'booking_list' %}active{% endif %}">
+                        <i class="bi bi-calendar-check me-2"></i> Appointments Directory
+                    </a>
+                    <a href="{% url 'booking_create' %}" class="tree-sublink {% if request.resolver_match.url_name == 'booking_create' %}active{% endif %}">
+                        <i class="bi bi-calendar-plus me-2"></i> Multi-Channel Booking
+                    </a>
+                    <a href="{% url 'queue_dashboard' %}" class="tree-sublink {% if request.resolver_match.url_name == 'queue_dashboard' %}active{% endif %}">
+                        <i class="bi bi-ticket-perforated me-2"></i> Waiting Room Token Queue
+                    </a>
+                    <a href="{% url 'token_workstation' %}" class="tree-sublink text-warning {% if request.resolver_match.url_name == 'token_workstation' %}active{% endif %}">
+                        <i class="bi bi-megaphone me-2"></i> Calling Workstation
+                    </a>
+                    <a href="{% url 'live_tv_display' %}" target="_blank" class="tree-sublink text-info">
+                        <i class="bi bi-tv me-2"></i> Live Lobby TV Screen <i class="bi bi-box-arrow-up-right ms-1" style="font-size: 0.65rem;"></i>
+                    </a>
+                    <a href="{% url 'roster_list' %}" class="tree-sublink {% if request.resolver_match.url_name == 'roster_list' %}active{% endif %}">
+                        <i class="bi bi-calendar-week me-2"></i> Doctor Rosters
+                    </a>
+                    <a href="{% url 'slot_list' %}" class="tree-sublink {% if request.resolver_match.url_name == 'slot_list' %}active{% endif %}">
+                        <i class="bi bi-grid-3x3 me-2"></i> Slot Capacity Explorer
+                    </a>
+                    <a href="{% url 'waitlist_list' %}" class="tree-sublink {% if request.resolver_match.url_name == 'waitlist_list' %}active{% endif %}">
+                        <i class="bi bi-clock-history me-2"></i> Over-Capacity Waitlist
+                    </a>
+                </div>
+            </div>
+
             <!-- 2. Clinical Care & Outpatient Tree -->
             <div class="sidebar-tree-group mt-1">
                 <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeClinical" aria-expanded="true">
@@ -409,14 +459,17 @@
                     <i class="bi bi-chevron-right arrow-icon"></i>
                 </button>
                 <div class="collapse show tree-submenu" id="treeClinical">
-                    <a href="{% url 'triage_queue' %}" class="tree-sublink {% if request.resolver_match.url_name == 'triage_queue' %}active{% endif %}">
+                    <a href="{% url 'triage_queue' %}" class="tree-sublink {% if request.resolver_match.url_name in 'triage_queue,triage_intake,triage_detail' %}active{% endif %}">
                         <i class="bi bi-activity me-2"></i> Triage & NEWS2 Queue
                         {% if active_triage_count and active_triage_count > 0 %}
                         <span class="badge bg-danger ms-auto rounded-pill">{{ active_triage_count }}</span>
                         {% endif %}
                     </a>
+                    <a href="{% url 'consultation_list' %}" class="tree-sublink {% if request.resolver_match.url_name in 'consultation_list,consultation_encounter,consultation_detail' %}active{% endif %}">
+                        <i class="bi bi-clipboard2-pulse me-2"></i> Physician EMR Charting
+                    </a>
                     <a href="{% url 'consultation_queue' %}" class="tree-sublink {% if request.resolver_match.url_name == 'consultation_queue' %}active{% endif %}">
-                        <i class="bi bi-clipboard2-pulse me-2"></i> Doctor Consultations
+                        <i class="bi bi-journal-medical me-2"></i> Consultation Waiting List
                     </a>
                     <a href="{% url 'clinical_alerts' %}" class="tree-sublink {% if request.resolver_match.url_name == 'clinical_alerts' %}active{% endif %}">
                         <i class="bi bi-shield-alert me-2"></i> CDSS Safety Alerts
@@ -436,6 +489,9 @@
                 <div class="collapse tree-submenu" id="treeDiagnostics">
                     <a href="{% url 'lab_worklist' %}" class="tree-sublink {% if request.resolver_match.url_name == 'lab_worklist' %}active{% endif %}">
                         <i class="bi bi-eyedropper me-2"></i> Analyzer Worklist
+                    </a>
+                    <a href="{% url 'diagnostic_catalog_manage' %}" class="tree-sublink {% if request.resolver_match.url_name == 'diagnostic_catalog_manage' %}active{% endif %}">
+                        <i class="bi bi-card-checklist me-2"></i> Test Dictionary / Catalog
                     </a>
                 </div>
             </div>
@@ -505,6 +561,9 @@
                 <div class="collapse show tree-submenu" id="treeAdmin">
                     <a href="{% url 'staff_user_list' %}" class="tree-sublink {% if request.resolver_match.url_name == 'staff_user_list' %}active{% endif %}">
                         <i class="bi bi-person-gear me-2"></i> Staff Users & Privileges
+                    </a>
+                    <a href="{% url 'staff_user_create' %}" class="tree-sublink {% if request.resolver_match.url_name == 'staff_user_create' %}active{% endif %}">
+                        <i class="bi bi-person-plus me-2"></i> Onboard Healthcare User
                     </a>
                     <a href="{% url 'role_group_manage' %}" class="tree-sublink {% if request.resolver_match.url_name == 'role_group_manage' %}active{% endif %}">
                         <i class="bi bi-diagram-3 me-2"></i> Role Groups & Perms

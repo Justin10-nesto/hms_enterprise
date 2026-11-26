@@ -1,0 +1,244 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Triage & NEWS2 Queue | AURA HMS Enterprise{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 text-muted small">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Clinical Triage</li>
+            </ol>
+        </nav>
+        <h2 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-activity text-danger me-2"></i>Emergency & Outpatient Triage Queue
+        </h2>
+        <div class="text-muted small">Algorithmic NEWS2 early warning scoring, multi-tier acuity tagging & priority queue routing</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'patient_list' %}" class="btn btn-outline-primary">
+            <i class="bi bi-person-plus me-1"></i> New Patient Intake
+        </a>
+    </div>
+</div>
+
+<!-- Acuity Metrics Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm border-start border-danger border-4">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">RED (Resuscitation)</div>
+                        <div class="fs-4 fw-bold text-danger">{{ red_count }}</div>
+                        <div class="small text-muted">Immediate Doctor Attention</div>
+                    </div>
+                    <div class="rounded-circle bg-danger-subtle text-danger p-3 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-heart-pulse-fill fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm border-start border-warning border-4">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">ORANGE / YELLOW (Urgent)</div>
+                        <div class="fs-4 fw-bold text-warning">{{ yellow_count }}</div>
+                        <div class="small text-muted">Priority Clinical Review</div>
+                    </div>
+                    <div class="rounded-circle bg-warning-subtle text-warning p-3 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm border-start border-success border-4">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">GREEN / BLUE (Standard)</div>
+                        <div class="fs-4 fw-bold text-success">{{ green_count }}</div>
+                        <div class="small text-muted">Routine Consultations</div>
+                    </div>
+                    <div class="rounded-circle bg-success-subtle text-success p-3 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-check-circle-fill fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm border-start border-info border-4">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Total Waiting</div>
+                        <div class="fs-4 fw-bold text-info">{{ sessions|length }}</div>
+                        <div class="small text-muted">Active Triage Pool</div>
+                    </div>
+                    <div class="rounded-circle bg-info-subtle text-info p-3 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-people-fill fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form method="GET" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-filter"></i></span>
+                    <select name="category" class="form-select border-start-0">
+                        <option value="">All Triage Categories</option>
+                        {% for code, label in categories %}
+                        <option value="{{ code }}" {% if category_filter == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="WAITING" {% if status_filter == 'WAITING' %}selected{% endif %}>Waiting for Doctor</option>
+                    <option value="IN_CONSULTATION" {% if status_filter == 'IN_CONSULTATION' %}selected{% endif %}>In Consultation</option>
+                    <option value="ADMITTED" {% if status_filter == 'ADMITTED' %}selected{% endif %}>Admitted to Ward</option>
+                    <option value="DISCHARGED" {% if status_filter == 'DISCHARGED' %}selected{% endif %}>Discharged</option>
+                    <option value="" {% if not status_filter %}selected{% endif %}>All Statuses</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i> Filter
+                </button>
+            </div>
+            <div class="col-md-3 text-end">
+                <a href="{% url 'triage_queue' %}" class="btn btn-outline-secondary">Reset Filters</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Triage Sessions Table -->
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr class="text-uppercase small text-muted">
+                    <th>Acuity Tag</th>
+                    <th>Triage # & Patient</th>
+                    <th>Chief Complaint</th>
+                    <th>NEWS2 Score</th>
+                    <th>Key Vitals</th>
+                    <th>Arrival / Wait</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                {% with vitals=session.latest_vitals ews=session.current_ews %}
+                <tr class="{% if session.acuity == 'RED' %}table-danger{% elif session.acuity == 'ORANGE' %}table-warning{% endif %}">
+                    <td>
+                        {% if session.acuity == 'RED' %}
+                        <span class="badge bg-danger text-white px-2 py-1"><i class="bi bi-lightning-fill"></i> RED (Resus)</span>
+                        {% elif session.acuity == 'ORANGE' %}
+                        <span class="badge bg-warning text-dark px-2 py-1"><i class="bi bi-exclamation-circle-fill"></i> ORANGE</span>
+                        {% elif session.acuity == 'YELLOW' %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-2 py-1"><i class="bi bi-exclamation-circle"></i> YELLOW</span>
+                        {% elif session.acuity == 'GREEN' %}
+                        <span class="badge bg-success text-white px-2 py-1"><i class="bi bi-check-circle"></i> GREEN</span>
+                        {% else %}
+                        <span class="badge bg-secondary text-white px-2 py-1">BLUE</span>
+                        {% endif %}
+                        {% if session.acuity_tag.is_override %}
+                        <div class="small text-danger fw-bold mt-1" title="{{ session.acuity_tag.override_reason }}">
+                            <i class="bi bi-pencil-square"></i> Override
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-bold text-dark">{{ session.patient.full_name }}</div>
+                        <div class="text-muted small">
+                            <span class="font-monospace text-primary fw-semibold">{{ session.patient.mrn }}</span>
+                            &bull; {{ session.patient.gender }} &bull; {{ session.patient.age_display }}
+                        </div>
+                        <div class="badge bg-light text-secondary border font-monospace mt-1">{{ session.triage_number }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold text-truncate" style="max-width: 220px;" title="{{ session.chief_complaint }}">
+                            {{ session.chief_complaint }}
+                        </div>
+                        <div class="small text-muted">{{ session.get_category_display }}</div>
+                    </td>
+                    <td>
+                        {% if ews %}
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge rounded-pill {% if ews.risk_level == 'HIGH' %}bg-danger{% elif ews.risk_level == 'MEDIUM' %}bg-warning text-dark{% else %}bg-success{% endif %} fs-6 px-2">
+                                    {{ ews.total_score }}
+                                </span>
+                                <span class="small fw-semibold text-muted">{{ ews.get_risk_level_display }}</span>
+                            </div>
+                        {% else %}
+                            <span class="text-muted small">Not Scored</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if vitals %}
+                        <div class="small lh-sm">
+                            <div><strong>BP:</strong> {{ vitals.blood_pressure }} mmHg</div>
+                            <div><strong>HR:</strong> {{ vitals.heart_rate }} bpm &bull; <strong>SpO2:</strong> {{ vitals.oxygen_saturation }}%</div>
+                            <div><strong>RR:</strong> {{ vitals.respiratory_rate }}/min &bull; <strong>Temp:</strong> {{ vitals.temperature }}°C</div>
+                        </div>
+                        {% else %}
+                        <span class="text-muted small">No Vitals</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-semibold small text-dark">{{ session.arrived_at|time:"H:i" }}</div>
+                        <div class="text-muted small">{{ session.arrived_at|timesince }} ago</div>
+                    </td>
+                    <td>
+                        <span class="badge {% if session.status == 'WAITING' %}bg-warning-subtle text-warning-emphasis border border-warning{% elif session.status == 'IN_CONSULTATION' %}bg-primary text-white{% else %}bg-secondary text-white{% endif %}">
+                            {{ session.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'triage_detail' session.id %}" class="btn btn-outline-secondary" title="View Full Triage Details">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            <a href="{% url 'triage_re_evaluate' session.id %}" class="btn btn-outline-primary" title="Record Serial Vitals">
+                                <i class="bi bi-plus-circle"></i> Vitals
+                            </a>
+                            {% if session.status == 'WAITING' %}
+                            <a href="{% url 'consultation_start_from_triage' session.id %}" class="btn btn-success" title="Initiate Doctor Consultation">
+                                <i class="bi bi-stethoscope"></i> Consult
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-5 text-muted">
+                        <i class="bi bi-check2-circle fs-1 text-success d-block mb-2"></i>
+                        <h5>No patients currently waiting in triage queue.</h5>
+                        <p class="small text-secondary">All incoming patients have been triaged or transferred to clinical consultations.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Token #{{ token.token_number }}</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            width: 280px;
+            margin: 0 auto;
+            padding: 20px 10px;
+            text-align: center;
+            color: #000;
+        }
+        .header {
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .sub {
+            font-size: 11px;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 8px;
+        }
+        .token-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .token-number {
+            font-size: 42px;
+            font-weight: 900;
+            margin: 10px 0;
+            letter-spacing: 2px;
+        }
+        .info-box {
+            font-size: 12px;
+            text-align: left;
+            margin: 15px 0;
+            border-top: 1px dashed #000;
+            border-bottom: 1px dashed #000;
+            padding: 8px 0;
+            line-height: 1.5;
+        }
+        .footer {
+            font-size: 10px;
+            margin-top: 15px;
+        }
+        .btn-print {
+            margin-top: 15px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        @media print {
+            .btn-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">ENTERPRISE HMS</div>
+    <div class="sub">HOSPITAL OUTPATIENT SERVICES</div>
+
+    <div class="token-title">YOUR QUEUE TOKEN NUMBER</div>
+    <div class="token-number">{{ token.token_number }}</div>
+    <div>Priority: <strong>{{ token.get_priority_display }}</strong></div>
+
+    <div class="info-box">
+        <div><strong>Patient:</strong> {{ token.patient.full_name }}</div>
+        <div><strong>MRN:</strong> {{ token.patient.mrn }}</div>
+        <div><strong>Dept:</strong> {{ token.department }}</div>
+        <div><strong>Room:</strong> {{ token.room_number }}</div>
+        <div><strong>Issued:</strong> {{ token.issued_at|date:"Y-m-d H:i" }}</div>
+    </div>
+
+    <div class="footer">
+        Please watch the waiting room TV lobby screens. When your number is paged, proceed promptly to the indicated room.
+    </div>
+
+    <button class="btn-print" onclick="window.print()">Print Ticket</button>
+</body>
+</html>

@@ -3,14 +3,22 @@
 {% block title %}FEFO Drug Formulary & Inventory Batches - Enterprise HMS{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
         <h3 class="fw-bold mb-1">Formulary Inventory & FEFO Batch Controls</h3>
         <p class="text-muted small mb-0">First-Expired, First-Out (FEFO) automated allocation prevents shrinkage and stock expiration</p>
     </div>
-    <a href="{% url 'pharmacy_queue' %}" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Pharmacy Queue
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{% url 'pharmacy_queue' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Dispensing Bench
+        </a>
+        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addDrugModal">
+            <i class="bi bi-plus-circle me-1"></i> Add Formulary Drug
+        </button>
+        <button type="button" class="btn btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#addBatchModal">
+            <i class="bi bi-box-seam me-1"></i> Inflow Stock Batch (FEFO)
+        </button>
+    </div>
 </div>
 
 <div class="card card-hms shadow-sm">
@@ -62,6 +70,101 @@
                 {% endfor %}
             </tbody>
         </table>
+    </div>
+</div>
+
+<!-- Modal: Add Formulary Drug -->
+<div class="modal fade" id="addDrugModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-capsule text-primary me-2"></i> Register New Drug to Formulary</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'drug_create' %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Brand / Trade Name</label>
+                            {{ drug_form.brand_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Generic Chemical Name</label>
+                            {{ drug_form.generic_name }}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Dosage Formulation</label>
+                            {{ drug_form.dosage_form }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Strength</label>
+                            {{ drug_form.strength }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Unit Price ($)</label>
+                            {{ drug_form.unit_price }}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Documented Contraindications</label>
+                            {{ drug_form.known_contraindications }}
+                        </div>
+
+                        <div class="col-12">
+                            <div class="form-check">
+                                {{ drug_form.is_antibiotic }}
+                                <label class="form-check-label fw-semibold">Antibiotic Stewardship Monitored</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save to Formulary</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Batch (FEFO Inflow) -->
+<div class="modal fade" id="addBatchModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning-subtle">
+                <h5 class="modal-title fw-bold text-dark"><i class="bi bi-box-seam text-warning me-2"></i> Restock Drug Inventory Batch (FEFO)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'batch_create' %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Target Formulary Medication</label>
+                        {{ batch_form.drug }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Manufacturer Batch Number</label>
+                        {{ batch_form.batch_number }}
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Inflow Quantity (Units)</label>
+                            {{ batch_form.quantity_available }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Expiration Date</label>
+                            {{ batch_form.expiry_date }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-warning text-dark fw-bold">Record Stock Inflow</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}

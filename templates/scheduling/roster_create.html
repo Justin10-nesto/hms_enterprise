@@ -1,0 +1,83 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Create Clinician Roster - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">Establish Clinician Roster Shift</h3>
+                <p class="text-muted small mb-0">Define recurring duty days, room allocation, and consultation duration</p>
+            </div>
+            <a href="{% url 'roster_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Roster Directory
+            </a>
+        </div>
+
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-calendar-week text-primary me-2"></i> Shift Template Configuration</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Practitioner</label>
+                            {{ form.practitioner }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Day of Week</label>
+                            {{ form.day_of_week }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Clinical Department</label>
+                            {{ form.department }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Examination Suite / Room</label>
+                            {{ form.clinic_room }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Shift Start Time</label>
+                            {{ form.start_time }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Shift End Time</label>
+                            {{ form.end_time }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Slot Duration (Minutes)</label>
+                            {{ form.slot_duration_minutes }}
+                            <small class="text-muted">Standard 15, 20, or 30 mins</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Max Patients Per Slot</label>
+                            {{ form.max_patients_per_slot }}
+                            <small class="text-muted">Default 1 for individual consult</small>
+                        </div>
+
+                        <div class="col-12 mt-3">
+                            <div class="form-check">
+                                {{ form.is_active }}
+                                <label class="form-check-label fw-semibold">Roster Template Active</label>
+                            </div>
+                        </div>
+
+                        <div class="col-12 mt-4 d-flex justify-content-end gap-2">
+                            <a href="{% url 'roster_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check2-circle me-1"></i> Save Roster Template
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

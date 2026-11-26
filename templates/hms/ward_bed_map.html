@@ -3,15 +3,21 @@
 {% block title %}Inpatient Ward & Bed Map - Enterprise HMS{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
         <h3 class="fw-bold mb-1">Inpatient Ward & Interactive Bed Map</h3>
         <p class="text-muted small mb-0">Real-time bed availability tracking across ICU, Surgical, Pediatric, and General Wings</p>
     </div>
-    <div class="d-flex gap-2">
-        <span class="badge badge-acuity-green px-2 py-1"><i class="bi bi-circle-fill"></i> Vacant / Ready</span>
-        <span class="badge bg-primary px-2 py-1"><i class="bi bi-circle-fill"></i> Occupied</span>
-        <span class="badge bg-warning text-dark px-2 py-1"><i class="bi bi-circle-fill"></i> Sanitizing</span>
+    <div class="d-flex gap-2 align-items-center">
+        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addWardModal">
+            <i class="bi bi-hospital me-1"></i> + New Ward Wing
+        </button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#addBedModal">
+            <i class="bi bi-plus-circle me-1"></i> + Add Bed
+        </button>
+        <a href="{% url 'patient_list' %}" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i> Admit Inpatient
+        </a>
     </div>
 </div>
 
@@ -87,10 +93,13 @@
                     <td class="small text-muted">{{ a.admission_date|date:"M d, Y H:i" }} ({{ a.admission_date|timesince }})</td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
-                            <a href="{% url 'emar_view' a.id %}" class="btn btn-outline-primary">
-                                <i class="bi bi-clock-history"></i> Bedside eMAR
+                            <a href="{% url 'emar_view' a.id %}" class="btn btn-outline-primary" title="Bedside Medication Record">
+                                <i class="bi bi-clock-history"></i> eMAR
                             </a>
-                            <a href="{% url 'inpatient_discharge' a.id %}" class="btn btn-outline-danger">
+                            <a href="{% url 'bed_transfer' a.id %}" class="btn btn-outline-secondary" title="Transfer Patient Bed">
+                                <i class="bi bi-arrow-left-right"></i> Transfer
+                            </a>
+                            <a href="{% url 'inpatient_discharge' a.id %}" class="btn btn-outline-danger" title="Discharge Inpatient">
                                 <i class="bi bi-box-arrow-right"></i> Discharge
                             </a>
                         </div>
@@ -101,6 +110,78 @@
                 {% endfor %}
             </tbody>
         </table>
+    </div>
+</div>
+
+<!-- Modal: Add Ward Wing -->
+<div class="modal fade" id="addWardModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-hospital text-primary me-2"></i> Establish New Hospital Ward Wing</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'ward_create' %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ward Name</label>
+                        {{ ward_form.name }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ward Classification</label>
+                        {{ ward_form.ward_type }}
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Floor / Building Wing</label>
+                            {{ ward_form.floor }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Daily Bed Rate ($)</label>
+                            {{ ward_form.daily_rate }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Establish Ward</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Bed -->
+<div class="modal fade" id="addBedModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle text-primary me-2"></i> Add Bed to Ward</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'bed_create' %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Assigned Ward Wing</label>
+                        {{ bed_form.ward }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Bed Identifier / Number</label>
+                        {{ bed_form.bed_number }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Initial Status</label>
+                        {{ bed_form.status }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add Bed</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}

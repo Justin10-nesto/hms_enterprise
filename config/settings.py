@@ -39,6 +39,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'hms_core',
+    'scheduling_queues',
+    'clinical_triage',
+    'emr_consultation',
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,64 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Issue Queue Token Ticket - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">Waiting Room Token Check-In Kiosk</h3>
+                <p class="text-muted small mb-0">Issue digital sequential token ticket for scheduled booking or walk-in patient</p>
+            </div>
+            <a href="{% url 'queue_dashboard' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Queue Board
+            </a>
+        </div>
+
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-ticket-perforated text-primary me-2"></i> Token Ticket Generation</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Linked Scheduled Appointment (Optional)</label>
+                        {{ form.booking }}
+                        <small class="text-muted">Select today's confirmed booking to automatically link patient details</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Patient</label>
+                        {{ form.patient }}
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Department Destination</label>
+                            {{ form.department }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Assigned Room / Station</label>
+                            {{ form.room_number }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Triage Acuity & Priority</label>
+                        {{ form.priority }}
+                        <small class="text-muted">Emergency & Urgent tokens jump ahead of standard queue</small>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'queue_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-printer me-1"></i> Generate & Print Token Ticket
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

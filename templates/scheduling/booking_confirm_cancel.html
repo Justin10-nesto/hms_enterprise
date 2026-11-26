@@ -1,0 +1,40 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Cancel Appointment - {{ booking.booking_reference }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card card-hms shadow-sm border-danger">
+            <div class="card-header bg-danger text-white py-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i> Cancel Appointment Booking</h5>
+            </div>
+            <div class="card-body p-4">
+                <p>Are you sure you want to cancel the following appointment?</p>
+                <div class="p-3 bg-light rounded border mb-3">
+                    <h5 class="fw-bold text-dark mb-1">{{ booking.patient.full_name }}</h5>
+                    <div class="mono text-primary small">Reference: {{ booking.booking_reference }} &bull; MRN: {{ booking.patient.mrn }}</div>
+                    <div class="text-muted small mt-1">
+                        Session: {{ booking.appointment_date }} at {{ booking.slot.start_time|time:"H:i" }} with Dr. {{ booking.practitioner.last_name }}
+                    </div>
+                </div>
+
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Cancellation Reason</label>
+                        <textarea name="cancellation_reason" class="form-control" rows="3" placeholder="Provide reason for cancellation (e.g. patient request, clinical conflict)..." required></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{% url 'booking_detail' booking.id %}" class="btn btn-outline-secondary">Keep Appointment</a>
+                        <button type="submit" class="btn btn-danger px-4">
+                            <i class="bi bi-x-circle me-1"></i> Confirm Cancellation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -61,6 +61,15 @@ class Patient(models.Model):
         today = datetime.date.today()
         return today.year - self.dob.year - ((today.month, today.day) < (self.dob.month, self.dob.day))
 
+    @property
+    def age_display(self):
+        a = self.age
+        return f"{a} yrs" if isinstance(a, int) else "N/A"
+
+    @property
+    def date_of_birth(self):
+        return self.dob
+
     def __str__(self):
         return f"{self.full_name} [{self.mrn}]"
 

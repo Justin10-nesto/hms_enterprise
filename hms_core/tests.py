@@ -349,6 +349,182 @@ class EnterpriseHMSTestCase(TestCase):
         self.assertContains(dash_resp, "Verified Patient Portal Session")
         self.assertContains(dash_resp, patient_rec.mrn)
 
+    def test_comprehensive_crud_and_custom_actions(self):
+        """Test complete CRUD workflows: Patient edit, direct consult, order cancel, formulary/batch inflow, ward/bed transfer, manual charge, and staff onboarding"""
+        from hms_core.models import (
+            DrugFormulary, DrugBatch, Ward, Bed, InpatientAdmission,
+            DiagnosticCatalog, DiagnosticOrder, Prescription, Invoice, ChargeItem
+        )
+
+        admin_group, _ = Group.objects.get_or_create(name="Hospital Executive / Administrator")
+        admin = CustomUser.objects.create_user(
+            username="super.director", password="password123", is_superuser=True, is_staff=True
+        )
+        admin.groups.add(admin_group)
+        self.client.force_login(admin)
+
+        # 1. Patient Edit
+        patient = Patient.objects.create(
+            mrn="MRN-TEST-CRUD-01", first_name="Arthur", last_name="Dent",
+            phone="0711223344", insurance_provider="Self-Pay / Cash", copay_percentage=Decimal('100.00')
+        )
+        edit_resp = self.client.post(f"/patients/{patient.mrn}/edit/", {
+            'first_name': 'Arthur Updated',
+            'last_name': 'Dent',
+            'gender': 'M',
+            'phone': '0799887766',
+            'blood_group': 'O+',
+            'insurance_provider': 'NHIF / SHA Comprehensive',
+            'copay_percentage': 10
+        })
+        self.assertEqual(edit_resp.status_code, 302)
+        patient.refresh_from_db()
+        self.assertEqual(patient.first_name, "Arthur Updated")
+        self.assertEqual(patient.phone, "0799887766")
+        self.assertEqual(patient.insurance_provider, "NHIF / SHA Comprehensive")
+
+        # 2. Direct Consultation without triage
+        direct_resp = self.client.post(f"/consultations/direct/{patient.mrn}/", {
+            'subjective': 'Acute chest discomfort',
+            'objective': 'BP 130/85, HR 78',
+            'assessment': 'Non-cardiac chest discomfort',
+            'plan': 'Rest and analgesics',
+            'primary_icd10': self.icd_pneumonia.id
+        })
+        self.assertEqual(direct_resp.status_code, 302)
+        self.assertEqual(patient.consultations.count(), 1)
+        consult = patient.consultations.first()
+        self.assertEqual(consult.primary_icd10, self.icd_pneumonia)
+
+        # 3. Diagnostic Catalog & Cancel Order
+        cat_resp = self.client.post("/diagnostics/catalog/", {
+            'name': 'Serum Creatinine',
+            'code': 'LAB-CREAT-01',
+            'category': 'LAB',
+            'standard_fee': '35.00',
+            'normal_min': '0.70',
+            'normal_max': '1.30',
+            'unit_of_measure': 'mg/dL'
+        })
+        self.assertEqual(cat_resp.status_code, 302)
+        self.assertTrue(DiagnosticCatalog.objects.filter(code='LAB-CREAT-01').exists())
+        creat_cat = DiagnosticCatalog.objects.get(code='LAB-CREAT-01')
+
+        diag_order = DiagnosticOrder.objects.create(
+            order_number="ORD-TEST-CANCEL",
+            patient=patient,
+            service=creat_cat,
+            status='PENDING_SAMPLE'
+        )
+        cancel_diag = self.client.get(f"/diagnostics/cancel/{diag_order.id}/")
+        self.assertEqual(cancel_diag.status_code, 302)
+        diag_order.refresh_from_db()
+        self.assertEqual(diag_order.status, 'CANCELLED')
+
+        # 4. Drug Formulary & FEFO Batch Inflow
+        drug_resp = self.client.post("/pharmacy/inventory/drug/add/", {
+            'brand_name': 'Paracetamol Extra',
+            'generic_name': 'Acetaminophen',
+            'dosage_form': 'Tablet',
+            'strength': '500mg',
+            'unit_price': '1.50',
+            'is_antibiotic': False
+        })
+        self.assertEqual(drug_resp.status_code, 302)
+        para = DrugFormulary.objects.get(brand_name='Paracetamol Extra')
+
+        batch_resp = self.client.post("/pharmacy/inventory/batch/add/", {
+            'drug': para.id,
+            'batch_number': 'PARA-B01',
+            'quantity_available': 500,
+            'expiry_date': '2028-12-31'
+        })
+        self.assertEqual(batch_resp.status_code, 302)
+        self.assertEqual(para.batches.count(), 1)
+
+        # 5. Ward Creation, Bed Creation & Bed Transfer
+        ward_resp = self.client.post("/wards/add/", {
+            'name': 'High Dependency Unit (HDU)',
+            'ward_type': 'ICU',
+            'floor': '3rd Floor',
+            'daily_rate': '300.00'
+        })
+        self.assertEqual(ward_resp.status_code, 302)
+        hdu = Ward.objects.get(name='High Dependency Unit (HDU)')
+
+        bed_resp = self.client.post("/wards/bed/add/", {
+            'ward': hdu.id,
+            'bed_number': 'HDU-01',
+            'status': 'VACANT'
+        })
+        self.assertEqual(bed_resp.status_code, 302)
+        hdu_bed = Bed.objects.get(bed_number='HDU-01')
+
+        # Admit patient to initial bed
+        InpatientService.admit_patient(patient, self.bed, "Observation", user=admin)
+        admission = InpatientAdmission.objects.get(patient=patient, status='ADMITTED')
+        # Transfer to HDU bed
+        transfer_resp = self.client.post(f"/wards/transfer/{admission.id}/", {
+            'new_bed': hdu_bed.id,
+            'transfer_reason': 'Escalation to HDU'
+        })
+        self.assertEqual(transfer_resp.status_code, 302)
+        admission.refresh_from_db()
+        self.assertEqual(admission.bed, hdu_bed)
+        hdu_bed.refresh_from_db()
+        self.assertEqual(hdu_bed.status, 'OCCUPIED')
+        self.bed.refresh_from_db()
+        self.assertEqual(self.bed.status, 'CLEANING')
+
+        # 6. Manual Charge Posting & Invoice Void
+        charge_resp = self.client.post(f"/billing/charge/add/{patient.mrn}/", {
+            'module': 'PROCEDURE',
+            'description': 'Bedside Wound Dressing Sterile Tray',
+            'unit_price': '45.00',
+            'quantity': 1
+        })
+        self.assertEqual(charge_resp.status_code, 302)
+        self.assertTrue(ChargeItem.objects.filter(patient=patient, description__icontains='Wound Dressing').exists())
+
+        # Generate invoice and test void
+        gen_inv = self.client.get(f"/billing/generate/{patient.mrn}/")
+        self.assertEqual(gen_inv.status_code, 302)
+        inv = Invoice.objects.filter(patient=patient, status='PENDING').first()
+        self.assertIsNotNone(inv)
+        void_resp = self.client.get(f"/billing/invoice/{inv.id}/void/")
+        self.assertEqual(void_resp.status_code, 302)
+        self.assertFalse(Invoice.objects.filter(id=inv.id).exists())
+
+        # 7. Staff User Creation & Toggle Active
+        staff_create_resp = self.client.post("/admin-portal/users/create/", {
+            'username': 'nurse.carol',
+            'password': 'password123',
+            'first_name': 'Carol',
+            'last_name': 'Hathaway',
+            'email': 'carol@hospital.org',
+            'phone_number': '0722334455',
+            'department': 'Emergency / Trauma',
+            'designation': 'Triage Nurse Specialist',
+            'employee_id': 'EMP-NURSE-88',
+            'role_group': self.nurse_group.id,
+            'is_staff': True
+        })
+        self.assertEqual(staff_create_resp.status_code, 302)
+        carol = CustomUser.objects.get(username='nurse.carol')
+        self.assertTrue(carol.is_nurse)
+
+        # Toggle Active
+        toggle_resp = self.client.get(f"/admin-portal/users/{carol.id}/toggle-active/")
+        self.assertEqual(toggle_resp.status_code, 302)
+        carol.refresh_from_db()
+        self.assertFalse(carol.is_staff_active)
+
+        # 8. Patient Delete
+        del_resp = self.client.post(f"/patients/{patient.mrn}/delete/")
+        self.assertEqual(del_resp.status_code, 302)
+        self.assertFalse(Patient.objects.filter(mrn=patient.mrn).exists())
+
+
 
 
 

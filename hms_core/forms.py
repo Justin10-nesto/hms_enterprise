@@ -241,6 +241,14 @@ class RoleGroupCreateForm(forms.Form):
 
 
 class PatientEditForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in ['dob', 'national_id', 'email', 'address', 'emergency_contact_name', 
+                      'emergency_contact_phone', 'emergency_contact_relation', 
+                      'insurance_policy_number', 'insurance_scheme']:
+            if field in self.fields:
+                self.fields[field].required = False
+
     class Meta:
         model = Patient
         fields = [

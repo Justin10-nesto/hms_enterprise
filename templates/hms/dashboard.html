@@ -45,6 +45,18 @@
                 <a href="{% url 'consultation_queue' %}" class="btn btn-sm btn-primary">
                     <i class="bi bi-clipboard2-pulse me-1"></i> Doctor Queue
                 </a>
+                <a href="{% url 'token_workstation' %}" class="btn btn-sm btn-outline-warning text-dark fw-semibold">
+                    <i class="bi bi-megaphone me-1"></i> Calling Workstation
+                </a>
+                {% endif %}
+
+                {% if request.user.is_nurse or request.user.is_admin_or_executive or request.user.is_superuser %}
+                <a href="{% url 'queue_dashboard' %}" class="btn btn-sm btn-outline-info text-dark fw-semibold">
+                    <i class="bi bi-ticket-perforated me-1"></i> Live Token Queue
+                </a>
+                <a href="{% url 'live_tv_display' %}" target="_blank" class="btn btn-sm btn-dark">
+                    <i class="bi bi-tv me-1"></i> Lobby TV
+                </a>
                 {% endif %}
 
                 {% if request.user.is_pharmacist %}

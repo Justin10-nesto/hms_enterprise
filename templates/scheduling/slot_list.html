@@ -1,0 +1,105 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Appointment Slot Explorer - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Appointment Slot Inventory & Capacity</h3>
+        <p class="text-muted small mb-0">Live bookable slot grid with high-concurrency reservation states and emergency override blocks</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'roster_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-calendar-week me-1"></i> Roster Templates
+        </a>
+        <a href="{% url 'booking_create' %}" class="btn btn-primary">
+            <i class="bi bi-calendar-plus me-1"></i> Book Appointment
+        </a>
+    </div>
+</div>
+
+<!-- DATE & DOCTOR SELECTOR -->
+<div class="card card-hms shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="{% url 'slot_list' %}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="date" name="date" value="{{ date_filter }}" class="form-control">
+            </div>
+            <div class="col-md-5">
+                <select name="doctor" class="form-select">
+                    <option value="">All Clinicians</option>
+                    {% for d in doctors %}
+                    <option value="{{ d.id }}" {% if practitioner_id == d.id|stringformat:"s" %}selected{% endif %}>Dr. {{ d.full_name }} ({{ d.department }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Inspect Slots</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- SLOTS TABLE -->
+<div class="card card-hms shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase text-muted">
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Practitioner</th>
+                    <th>Clinic Room</th>
+                    <th>Capacity / Booked</th>
+                    <th>Slot Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in slots %}
+                <tr>
+                    <td>
+                        <span class="mono fw-bold text-dark">{{ s.start_time|time:"H:i" }} - {{ s.end_time|time:"H:i" }}</span>
+                        <div class="small text-muted">{{ s.date|date:"D, M d" }}</div>
+                    </td>
+                    <td>
+                        <strong class="text-dark">Dr. {{ s.practitioner.full_name }}</strong>
+                        <div class="small text-muted">{{ s.practitioner.department }}</div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ s.clinic_room }}</span></td>
+                    <td>
+                        <span class="mono fw-bold {% if s.booked_count >= s.max_capacity %}text-danger{% else %}text-success{% endif %}">
+                            {{ s.booked_count }} / {{ s.max_capacity }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if s.status == 'AVAILABLE' %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle me-1"></i> Available</span>
+                        {% elif s.status == 'BOOKED' %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="bi bi-person-fill-lock me-1"></i> Fully Booked</span>
+                        {% elif s.status == 'BLOCKED' %}
+                        <span class="badge bg-secondary"><i class="bi bi-slash-circle me-1"></i> Blocked</span>
+                        {% else %}
+                        <span class="badge bg-light text-muted border">Completed</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            {% if s.is_available %}
+                            <a href="{% url 'booking_create' %}?slot={{ s.id }}" class="btn btn-outline-primary" title="Book Slot">
+                                <i class="bi bi-calendar-plus"></i> Book
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'slot_toggle_block' s.id %}" class="btn {% if s.status == 'BLOCKED' %}btn-outline-success{% else %}btn-outline-warning text-dark{% endif %}" title="{% if s.status == 'BLOCKED' %}Unblock Slot{% else %}Block Slot{% endif %}">
+                                {% if s.status == 'BLOCKED' %}<i class="bi bi-unlock"></i> Unblock{% else %}<i class="bi bi-lock"></i> Block{% endif %}
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-5 text-muted">No slots generated for selected date. Use 'Expand Bookable Slots' on the Roster page.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

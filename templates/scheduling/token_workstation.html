@@ -1,0 +1,124 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Clinician Token Workstation - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Clinician Queuing Console & Patient Calling</h3>
+        <p class="text-muted small mb-0">Call next patient, manage live exam room flow, and log attendance</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'live_tv_display' %}" target="_blank" class="btn btn-outline-info text-dark fw-semibold">
+            <i class="bi bi-tv me-1"></i> Lobby TV Screen
+        </a>
+        <a href="{% url 'queue_dashboard' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-list-check me-1"></i> Full Queue
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- ACTIVE CALLING WORKBENCH -->
+    <div class="col-lg-7">
+        <div class="card card-hms shadow-sm h-100 border-top border-4 border-primary">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-primary"><i class="bi bi-megaphone-fill me-2"></i> Current Patient In Station</h6>
+                <span class="badge bg-warning text-dark">{{ waiting_count }} In Lobby Waiting</span>
+            </div>
+            <div class="card-body p-4 text-center">
+                {% if current_token %}
+                <span class="badge bg-primary fs-6 mb-2">NOW SERVING</span>
+                <h1 class="display-3 fw-bold text-primary mono mb-2">{{ current_token.token_number }}</h1>
+                <h4 class="fw-bold text-dark mb-1">{{ current_token.patient.full_name }}</h4>
+                <div class="mono text-muted mb-3">MRN: {{ current_token.patient.mrn }} &bull; Station: {{ current_token.room_number }}</div>
+
+                <div class="d-flex justify-content-center flex-wrap gap-2 my-4">
+                    {% if current_token.status == 'CALLED' %}
+                    <a href="{% url 'token_action' current_token.id 'in_consultation' %}" class="btn btn-primary px-4 py-2">
+                        <i class="bi bi-play-circle me-1"></i> Start Consultation
+                    </a>
+                    <a href="{% url 'token_action' current_token.id 'recall' %}" class="btn btn-outline-secondary px-3 py-2">
+                        <i class="bi bi-volume-up me-1"></i> Re-Call Audio
+                    </a>
+                    <a href="{% url 'token_action' current_token.id 'no_show' %}" class="btn btn-outline-danger px-3 py-2" onclick="return confirm('Flag as No-Show?')">
+                        <i class="bi bi-person-x me-1"></i> No-Show
+                    </a>
+                    {% elif current_token.status == 'IN_CONSULTATION' %}
+                    <a href="{% url 'consultation_direct_create' current_token.patient.mrn %}" class="btn btn-info text-dark fw-bold px-4 py-2">
+                        <i class="bi bi-journal-medical me-1"></i> Open SOAP EMR Note
+                    </a>
+                    <a href="{% url 'token_action' current_token.id 'complete' %}" class="btn btn-success px-4 py-2">
+                        <i class="bi bi-check2-circle me-1"></i> Conclude Consultation
+                    </a>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="py-5">
+                    <i class="bi bi-person-check text-muted display-4 d-block mb-3"></i>
+                    <h5 class="fw-bold text-dark">No patient currently active in your station</h5>
+                    <p class="text-muted small">Click the button below to page and call the next queued patient from reception.</p>
+                    <form method="POST" action="{% url 'token_call_next' %}" class="d-inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="room_number" value="{{ request.user.department|default:'Consultation Room' }}">
+                        <button type="submit" class="btn btn-primary btn-lg px-5 shadow-sm">
+                            <i class="bi bi-megaphone me-2"></i> Call Next Patient
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+            {% if current_token %}
+            <div class="card-footer bg-light p-3 d-flex justify-content-between align-items-center">
+                <span class="text-muted small">Called at: {{ current_token.called_at|date:"H:i:s" }}</span>
+                <form method="POST" action="{% url 'token_call_next' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="room_number" value="{{ current_token.room_number }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                        Call Next in Queue &rarr;
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- RECENTLY SERVED BY YOU -->
+    <div class="col-lg-5">
+        <div class="card card-hms shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-clock-history text-secondary me-2"></i> Today's Paged Queue by You</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th>Token #</th>
+                            <th>Patient</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in my_tokens %}
+                        <tr>
+                            <td><span class="mono fw-bold text-primary">{{ t.token_number }}</span></td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ t.patient.full_name }}</div>
+                                <div class="mono small text-muted">{{ t.patient.mrn }}</div>
+                            </td>
+                            <td>
+                                <span class="badge {% if t.status == 'COMPLETED' %}bg-success{% elif t.status == 'IN_CONSULTATION' %}bg-info text-dark{% elif t.status == 'CALLED' %}bg-primary{% elif t.status == 'NO_SHOW' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                    {{ t.get_status_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-center py-4 text-muted">No queue sessions processed today.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

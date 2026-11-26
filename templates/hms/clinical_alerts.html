@@ -3,11 +3,14 @@
 {% block title %}Clinical Decision Support & Safety Alerts - Enterprise HMS{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
         <h3 class="fw-bold mb-1">Clinical Safety & Life-Threatening Escalation Center</h3>
         <p class="text-muted small mb-0">High-priority alerts for critical lab values, anaphylactic allergies, and severe NEWS2 scores</p>
     </div>
+    <a href="{% url 'clinical_alert_create' %}" class="btn btn-danger">
+        <i class="bi bi-broadcast me-1"></i> Broadcast Safety Alert
+    </a>
 </div>
 
 <div class="card card-hms shadow-sm">
