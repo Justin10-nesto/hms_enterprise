@@ -1,0 +1,89 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Hospital Staff Portal Login - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-hms shadow-sm p-4">
+            <div class="text-center mb-4">
+                <div class="bg-primary text-white rounded d-inline-flex p-3 mb-3 shadow-sm">
+                    <i class="bi bi-hospital fs-1"></i>
+                </div>
+                <h4 class="fw-bold mb-1">AURA Enterprise HMS</h4>
+                <p class="text-muted small">Hospital Clinical & Operational Information System</p>
+            </div>
+
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-person"></i></span>
+                        <input type="text" name="username" id="usernameField" class="form-control" placeholder="Enter staff username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold text-muted">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+                        <input type="password" name="password" id="passwordField" class="form-control" placeholder="Enter password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Authenticate & Enter System
+                </button>
+            </form>
+
+            <hr class="my-4">
+
+            <div class="small">
+                <span class="fw-semibold text-muted d-block mb-2 text-center text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                    Demo Quick-Login Role Switcher:
+                </span>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start" onclick="fillCreds('admin', 'admin123')">
+                            <i class="bi bi-shield-check text-danger me-1"></i> <strong>Admin</strong> (CMO)
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start" onclick="fillCreds('dr.adams', 'doctor123')">
+                            <i class="bi bi-stethoscope text-primary me-1"></i> <strong>Doctor</strong> (Physician)
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start" onclick="fillCreds('nurse.sarah', 'nurse123')">
+                            <i class="bi bi-heart-pulse text-success me-1"></i> <strong>Nurse</strong> (Triage)
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start" onclick="fillCreds('pharm.linda', 'pharm123')">
+                            <i class="bi bi-capsule text-warning me-1"></i> <strong>Pharmacist</strong>
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start" onclick="fillCreds('tech.alex', 'lab123')">
+                            <i class="bi bi-moisture text-info me-1"></i> <strong>Lab Tech</strong>
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start" onclick="fillCreds('cashier.david', 'cash123')">
+                            <i class="bi bi-cash-coin text-dark me-1"></i> <strong>Cashier</strong> (RCM)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillCreds(u, p) {
+    document.getElementById('usernameField').value = u;
+    document.getElementById('passwordField').value = p;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,423 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Patient 360 Longitudinal EMR - {{ patient.full_name }}{% endblock %}
+
+{% block content %}
+<!-- PATIENT 360 HEADER BANNER -->
+<div class="card card-hms shadow-sm mb-4 border-top border-4 border-primary">
+    <div class="card-body p-4">
+        <div class="row align-items-center">
+            <div class="col-md-7">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h3 class="fw-bold mb-0 text-dark">{{ patient.full_name }}</h3>
+                    <span class="badge bg-primary fs-6 mono">{{ patient.mrn }}</span>
+                    {% if patient.is_emergency_surge %}
+                    <span class="badge bg-danger">SURGE ADMISSION</span>
+                    {% endif %}
+                </div>
+                <div class="text-muted small d-flex flex-wrap gap-3 mt-2">
+                    <span><i class="bi bi-calendar3 me-1"></i><strong>DOB:</strong> {{ patient.dob|default:"N/A" }} ({{ patient.age }} yrs)</span>
+                    <span><i class="bi bi-gender-ambiguous me-1"></i><strong>Sex:</strong> {{ patient.get_gender_display }}</span>
+                    <span><i class="bi bi-droplet-half text-danger me-1"></i><strong>Blood Group:</strong> {{ patient.blood_group }}</span>
+                    <span><i class="bi bi-telephone me-1"></i>{{ patient.phone }}</span>
+                    <span><i class="bi bi-shield-check text-primary me-1"></i>{{ patient.insurance_provider }}</span>
+                </div>
+
+                <!-- ALLERGY HIGH-RISK FLAGS -->
+                <div class="mt-3 d-flex align-items-center flex-wrap gap-2">
+                    <span class="text-danger small fw-bold"><i class="bi bi-shield-slash-fill me-1"></i>Documented Allergies:</span>
+                    {% for a in allergies %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
+                        <strong>{{ a.allergen }}</strong> ({{ a.get_severity_display }})
+                    </span>
+                    {% empty %}
+                    <span class="badge bg-light text-muted border">No known drug allergies (NKDA)</span>
+                    {% endfor %}
+                    
+                    <!-- Quick Add Allergy Modal Trigger -->
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.72rem;" data-bs-toggle="modal" data-bs-target="#allergyModal">
+                        + Add Allergy
+                    </button>
+                </div>
+            </div>
+
+            <!-- QUICK CLINICAL ACTIONS BAR -->
+            <div class="col-md-5 mt-3 mt-md-0 d-flex flex-wrap justify-content-md-end gap-2">
+                <a href="{% url 'triage_create' patient.mrn %}" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-heart-pulse me-1"></i> Intake Triage
+                </a>
+                <a href="{% url 'diagnostic_order_create' patient.mrn %}" class="btn btn-sm btn-outline-info text-dark">
+                    <i class="bi bi-moisture me-1"></i> Order Lab/Rad
+                </a>
+                <a href="{% url 'prescription_create' patient.mrn %}" class="btn btn-sm btn-outline-warning text-dark">
+                    <i class="bi bi-capsule me-1"></i> Prescribe Rx
+                </a>
+                <a href="{% url 'inpatient_admit' patient.mrn %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-hospital me-1"></i> Admit to Ward
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CLINICAL TABS -->
+<div class="card card-hms shadow-sm">
+    <div class="card-header bg-white border-bottom p-0">
+        <ul class="nav nav-tabs card-header-tabs px-3" id="patientTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active py-3 fw-semibold" id="consults-tab" data-bs-toggle="tab" data-bs-target="#consults" type="button">
+                    <i class="bi bi-journal-medical me-1 text-primary"></i> Doctor Consultations ({{ consultations.count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link py-3 fw-semibold" id="triage-tab" data-bs-toggle="tab" data-bs-target="#triage" type="button">
+                    <i class="bi bi-activity me-1 text-danger"></i> Triage & NEWS2 ({{ triages.count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link py-3 fw-semibold" id="diagnostics-tab" data-bs-toggle="tab" data-bs-target="#diagnostics" type="button">
+                    <i class="bi bi-moisture me-1 text-info"></i> Diagnostics & LIS ({{ diagnostic_orders.count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link py-3 fw-semibold" id="prescriptions-tab" data-bs-toggle="tab" data-bs-target="#prescriptions" type="button">
+                    <i class="bi bi-capsule me-1 text-warning"></i> Pharmacy Prescriptions ({{ prescriptions.count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link py-3 fw-semibold" id="admissions-tab" data-bs-toggle="tab" data-bs-target="#admissions" type="button">
+                    <i class="bi bi-grid-3x3-gap me-1 text-secondary"></i> Inpatient Admissions ({{ admissions.count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link py-3 fw-semibold" id="billing-tab" data-bs-toggle="tab" data-bs-target="#billing" type="button">
+                    <i class="bi bi-cash-stack me-1 text-success"></i> Billing & Ledger ({{ charges.count }})
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card-body p-4 tab-content">
+        <!-- 1. CONSULTATIONS -->
+        <div class="tab-pane fade show active" id="consults" role="tabpanel">
+            {% for c in consultations %}
+            <div class="border rounded p-3 mb-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <span class="badge bg-primary me-2">Consultation Note</span>
+                        <strong>Attending:</strong> Dr. {{ c.doctor.last_name }} ({{ c.doctor.department }})
+                    </div>
+                    <small class="text-muted">{{ c.created_at|date:"M d, Y - H:i" }}</small>
+                </div>
+
+                <div class="mb-2">
+                    <span class="badge bg-dark me-1">ICD-10 Primary:</span>
+                    <strong class="text-primary">{{ c.primary_icd10.code }}</strong> - {{ c.primary_icd10.description }}
+                </div>
+
+                <div class="row g-2 small mt-2">
+                    <div class="col-md-6">
+                        <div class="p-2 bg-white rounded border">
+                            <strong class="text-primary d-block">Subjective:</strong>
+                            <p class="mb-0 text-muted">{{ c.subjective|linebreaksbr }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-2 bg-white rounded border">
+                            <strong class="text-primary d-block">Objective:</strong>
+                            <p class="mb-0 text-muted">{{ c.objective|linebreaksbr }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-2 bg-white rounded border">
+                            <strong class="text-primary d-block">Assessment:</strong>
+                            <p class="mb-0 text-muted">{{ c.assessment|linebreaksbr }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-2 bg-white rounded border">
+                            <strong class="text-primary d-block">Plan & Orders:</strong>
+                            <p class="mb-0 text-muted">{{ c.plan|linebreaksbr }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted text-center py-4">No consultation notes recorded yet.</p>
+            {% endfor %}
+        </div>
+
+        <!-- 2. TRIAGE & VITALS -->
+        <div class="tab-pane fade" id="triage" role="tabpanel">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th>Date / Time</th>
+                            <th>Acuity Tag</th>
+                            <th>NEWS2</th>
+                            <th>Blood Pressure</th>
+                            <th>Heart Rate</th>
+                            <th>Respiration</th>
+                            <th>Temp (°C)</th>
+                            <th>SpO2</th>
+                            <th>AVPU</th>
+                            <th>Triaged By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in triages %}
+                        <tr>
+                            <td class="small">{{ t.created_at|date:"M d, Y H:i" }}</td>
+                            <td>
+                                {% if t.acuity == 'RED' %}
+                                <span class="badge badge-acuity-red">RED</span>
+                                {% elif t.acuity == 'YELLOW' %}
+                                <span class="badge badge-acuity-yellow">YELLOW</span>
+                                {% else %}
+                                <span class="badge badge-acuity-green">GREEN</span>
+                                {% endif %}
+                            </td>
+                            <td><strong class="{% if t.news2_score >= 7 %}text-danger fs-6{% endif %}">{{ t.news2_score }}</strong></td>
+                            <td>{{ t.systolic_bp }}/{{ t.diastolic_bp }}</td>
+                            <td>{{ t.heart_rate }} bpm</td>
+                            <td>{{ t.respiratory_rate }}/min</td>
+                            <td>{{ t.temperature }}°C</td>
+                            <td>{{ t.oxygen_saturation }}%</td>
+                            <td>{{ t.consciousness_level }}</td>
+                            <td class="small text-muted">{{ t.triaged_by.get_full_name|default:t.triaged_by.username }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="10" class="text-center py-4 text-muted">No triage intake sessions logged.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. DIAGNOSTICS & LIS -->
+        <div class="tab-pane fade" id="diagnostics" role="tabpanel">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th>Order #</th>
+                            <th>Diagnostic Test</th>
+                            <th>Category</th>
+                            <th>Barcode</th>
+                            <th>Status</th>
+                            <th>Result Value</th>
+                            <th>Clinical Findings</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in diagnostic_orders %}
+                        <tr>
+                            <td class="mono small">{{ d.order_number }}</td>
+                            <td><strong>{{ d.service.name }}</strong></td>
+                            <td><span class="badge bg-light text-dark border">{{ d.service.get_category_display }}</span></td>
+                            <td class="mono small">{{ d.sample_barcode|default:"N/A" }}</td>
+                            <td>
+                                {% if d.status == 'VERIFIED' %}
+                                <span class="badge bg-success">Verified & Released</span>
+                                {% elif d.status == 'IN_ANALYSIS' %}
+                                <span class="badge bg-info">In Analysis</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">Pending Phlebotomy</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if d.result_value %}
+                                <span class="fw-bold {% if d.is_critical_value %}text-danger fs-6{% endif %}">{{ d.result_value }}</span>
+                                {% else %}
+                                <span class="text-muted">Awaiting result</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ d.result_interpretation|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center py-4 text-muted">No diagnostic orders placed.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. PRESCRIPTIONS -->
+        <div class="tab-pane fade" id="prescriptions" role="tabpanel">
+            {% for rx in prescriptions %}
+            <div class="border rounded p-3 mb-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <span class="mono fw-bold text-primary">{{ rx.prescription_number }}</span>
+                        <span class="badge bg-secondary ms-2">{{ rx.get_status_display }}</span>
+                    </div>
+                    <small class="text-muted">{{ rx.created_at|date:"M d, Y - H:i" }}</small>
+                </div>
+                <div class="table-responsive bg-white rounded border">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr class="table-light small">
+                                <th>Drug Formulation</th>
+                                <th>Dosage & Instructions</th>
+                                <th>Quantity</th>
+                                <th>Batch Allocated</th>
+                                <th>Dispensing Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in rx.items.all %}
+                            <tr>
+                                <td><strong>{{ item.drug.brand_name }}</strong> ({{ item.drug.generic_name }} {{ item.drug.strength }})</td>
+                                <td>{{ item.dosage }} for {{ item.duration_days }} days</td>
+                                <td>{{ item.quantity_prescribed }}</td>
+                                <td class="mono small">{{ item.allocated_batch.batch_number|default:"Pending FEFO" }}</td>
+                                <td>
+                                    {% if item.is_dispensed %}
+                                    <span class="badge bg-success">Dispensed</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark">Queued</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted text-center py-4">No prescriptions issued for this patient.</p>
+            {% endfor %}
+        </div>
+
+        <!-- 5. INPATIENT ADMISSIONS -->
+        <div class="tab-pane fade" id="admissions" role="tabpanel">
+            {% for adm in admissions %}
+            <div class="border rounded p-3 mb-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <span class="mono fw-bold text-primary">{{ adm.admission_number }}</span>
+                        <span class="badge bg-info ms-2">{{ adm.get_status_display }}</span>
+                        <strong class="ms-2">{{ adm.bed.ward.name }} - Bed {{ adm.bed.bed_number }}</strong>
+                    </div>
+                    <a href="{% url 'emar_view' adm.id %}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-clock-history"></i> Bedside eMAR
+                    </a>
+                </div>
+                <p class="small text-muted mb-1"><strong>Reason:</strong> {{ adm.admission_reason }}</p>
+                <div class="small text-muted">
+                    Admitted: {{ adm.admission_date|date:"M d, Y H:i" }} | 
+                    Discharged: {{ adm.discharge_date|date:"M d, Y H:i"|default:"Currently Admitted" }}
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted text-center py-4">No inpatient ward admissions logged.</p>
+            {% endfor %}
+        </div>
+
+        <!-- 6. BILLING & REVENUE -->
+        <div class="tab-pane fade" id="billing" role="tabpanel">
+            <h6 class="fw-bold mb-3">Itemized Patient Ledger (Auto-Aggregated Charges)</h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th>Service Module</th>
+                            <th>Description</th>
+                            <th>Unit Fee</th>
+                            <th>Qty</th>
+                            <th>Total</th>
+                            <th>Insurance Portion</th>
+                            <th>Patient Co-pay</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ch in charges %}
+                        <tr>
+                            <td><span class="badge bg-light text-dark border">{{ ch.get_module_display }}</span></td>
+                            <td>{{ ch.description }}</td>
+                            <td>${{ ch.unit_price }}</td>
+                            <td>{{ ch.quantity }}</td>
+                            <td><strong>${{ ch.total_amount }}</strong></td>
+                            <td class="text-primary">${{ ch.insurance_portion }}</td>
+                            <td class="text-danger">${{ ch.patient_copay_portion }}</td>
+                            <td>
+                                {% if ch.is_settled %}
+                                <span class="badge bg-success">Settled</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">Unbilled / Open</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="8" class="text-center py-4 text-muted">No charges posted to ledger.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <h6 class="fw-bold mb-2">Patient Invoices</h6>
+            <div class="row g-2">
+                {% for inv in invoices %}
+                <div class="col-md-6">
+                    <div class="border rounded p-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="mono fw-bold">{{ inv.invoice_number }}</span>
+                            <span class="badge {% if inv.status == 'PAID' %}bg-success{% elif inv.status == 'DISASTER_WAIVED' %}bg-info{% else %}bg-warning text-dark{% endif %}">
+                                {{ inv.get_status_display }}
+                            </span>
+                        </div>
+                        <div class="small">
+                            <div>Total Billed: ${{ inv.total_amount }}</div>
+                            <div>Patient Payable: <strong>${{ inv.patient_payable }}</strong></div>
+                            <div>Amount Settled: ${{ inv.amount_paid }} (Balance Due: ${{ inv.balance_due }})</div>
+                        </div>
+                        <div class="mt-2 text-end">
+                            <a href="{% url 'invoice_detail' inv.id %}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-receipt"></i> Process Settlement
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted small">No invoices generated yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ALLERGY LOGGING MODAL -->
+<div class="modal fade" id="allergyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'add_patient_allergy' patient.mrn %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger"><i class="bi bi-shield-slash-fill me-1"></i> Log Patient Drug / Environmental Allergy</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Allergen (e.g. Penicillin, Sulfa, Latex)</label>
+                        {{ allergy_form.allergen }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Manifested Reaction</label>
+                        {{ allergy_form.reaction }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Severity / Anaphylaxis Risk</label>
+                        {{ allergy_form.severity }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger fw-semibold">Save to Longitudinal EMR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

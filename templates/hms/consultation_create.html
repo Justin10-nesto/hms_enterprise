@@ -1,0 +1,119 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Clinical Consultation & Charting - {{ patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- TOP CLINICAL VITALS STRIP -->
+        <div class="card card-hms shadow-sm mb-4 border-start border-4 {% if triage.acuity == 'RED' %}border-danger{% elif triage.acuity == 'YELLOW' %}border-warning{% else %}border-success{% endif %}">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h5 class="fw-bold mb-0">{{ patient.full_name }} <span class="mono text-muted small">[{{ patient.mrn }}]</span></h5>
+                        <div class="text-muted small">Age: {{ patient.age }} yrs | Sex: {{ patient.get_gender_display }} | Payer: {{ patient.insurance_provider }}</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="text-center">
+                            <span class="text-muted small d-block">NEWS2 Score</span>
+                            <span class="fs-4 fw-bold {% if triage.news2_score >= 7 %}text-danger{% elif triage.news2_score >= 4 %}text-warning{% else %}text-success{% endif %}">
+                                {{ triage.news2_score }}
+                            </span>
+                        </div>
+                        <div class="vr"></div>
+                        <div class="small">
+                            <div><strong>BP:</strong> {{ triage.systolic_bp }}/{{ triage.diastolic_bp }} | <strong>HR:</strong> {{ triage.heart_rate }} bpm</div>
+                            <div><strong>SpO2:</strong> {{ triage.oxygen_saturation }}% | <strong>Temp:</strong> {{ triage.temperature }}°C</div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if allergies %}
+                <div class="mt-2 pt-2 border-top">
+                    <span class="badge bg-danger me-1"><i class="bi bi-exclamation-triangle-fill"></i> Contraindication Alert:</span>
+                    <span class="text-danger small fw-semibold">Patient documented allergies:</span>
+                    {% for a in allergies %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ a.allergen }} ({{ a.get_severity_display }})</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- SOAP CHARTING FORM -->
+        <div class="card card-hms shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div>
+                    <h5 class="fw-bold mb-1">Structured SOAP Clinical Documentation & ICD-10 Coding</h5>
+                    <p class="text-muted small mb-0">Attending Physician: <strong>Dr. {{ request.user.full_name }}</strong> ({{ request.user.department }})</p>
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <a href="{% url 'diagnostic_order_create' patient.mrn %}" target="_blank" class="btn btn-outline-info text-dark">
+                        <i class="bi bi-moisture"></i> CPOE Lab/Rad Order
+                    </a>
+                    <a href="{% url 'prescription_create' patient.mrn %}" target="_blank" class="btn btn-outline-warning text-dark">
+                        <i class="bi bi-capsule"></i> Write Prescription
+                    </a>
+                </div>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-primary">S - Subjective History</label>
+                        {{ form.subjective }}
+                        <div class="form-text">Chief complaint, onset, history of presenting illness, system review.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-primary">O - Objective Examination</label>
+                        {{ form.objective }}
+                        <div class="form-text">Physical exam findings, auscultation, palpation, neurological status.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-primary">A - Assessment & Clinical Impression</label>
+                        {{ form.assessment }}
+                        <div class="form-text">Synthesized clinical assessment and differential diagnostic evaluation.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-primary">P - Plan & Interventions</label>
+                        {{ form.plan }}
+                        <div class="form-text">Management plan, dietary guidelines, therapeutic orders, precautions.</div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-dark border-top pt-3 mb-3">Diagnostic Coding (ICD-10 Standardization)</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Primary ICD-10 Diagnosis * (Mandatory for Billing & Claims)</label>
+                        {{ form.primary_icd10 }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Secondary Co-Morbidities / ICD-10 Coding</label>
+                        {{ form.secondary_icd10 }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold text-muted">Follow-Up Review Date</label>
+                        {{ form.follow_up_date }}
+                    </div>
+                </div>
+
+                <div class="alert alert-secondary small d-flex align-items-center">
+                    <i class="bi bi-cash-coin fs-4 me-3 text-success"></i>
+                    <div>
+                        <strong>Revenue Cycle Integration:</strong> Submitting this finalized consultation note will automatically post a standard consultation charge ($80.00) to the patient's billing ledger and unlock downstream order entry.
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                    <a href="{% url 'consultation_queue' %}" class="btn btn-outline-secondary">Back to Queue</a>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i> Finalize Clinical Consultation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Enterprise HMS - Clinical & Hospital Management System{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --hms-primary: #0284c7;
+            --hms-primary-dark: #0369a1;
+            --hms-sidebar-bg: #0f172a;
+            --hms-sidebar-text: #94a3b8;
+            --hms-sidebar-hover: #1e293b;
+            --hms-bg: #f8fafc;
+            --hms-card-border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--hms-bg);
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Top Header */
+        .hms-navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--hms-card-border);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            z-index: 1020;
+        }
+
+        /* Sidebar */
+        .hms-sidebar {
+            width: 270px;
+            background-color: var(--hms-sidebar-bg);
+            min-height: calc(100vh - 65px);
+            color: var(--hms-sidebar-text);
+            transition: all 0.3s;
+        }
+
+        .sidebar-section-title {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            font-weight: 700;
+            padding: 0.75rem 1.25rem 0.25rem;
+        }
+
+        .hms-nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.65rem 1.25rem;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 500;
+            border-left: 3px solid transparent;
+            transition: all 0.15s ease-in-out;
+        }
+
+        .hms-nav-link:hover {
+            color: #ffffff;
+            background-color: var(--hms-sidebar-hover);
+            border-left-color: var(--hms-primary);
+        }
+
+        .hms-nav-link.active {
+            color: #38bdf8;
+            background-color: rgba(56, 189, 248, 0.12);
+            border-left-color: #38bdf8;
+            font-weight: 600;
+        }
+
+        .hms-nav-link i {
+            font-size: 1.15rem;
+            margin-right: 0.85rem;
+            width: 22px;
+            text-align: center;
+        }
+
+        /* Main Workspace */
+        .hms-workspace {
+            flex: 1;
+            padding: 1.75rem;
+            overflow-y: auto;
+        }
+
+        /* Cards & Components */
+        .card-hms {
+            border: 1px solid var(--hms-card-border);
+            border-radius: 0.65rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            background: #ffffff;
+        }
+
+        .badge-acuity-red {
+            background-color: #ef4444;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .badge-acuity-yellow {
+            background-color: #eab308;
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        .badge-acuity-green {
+            background-color: #22c55e;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .disaster-banner {
+            background: linear-gradient(90deg, #991b1b, #dc2626);
+            color: white;
+            font-weight: 600;
+            padding: 0.6rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: pulse-disaster 2s infinite;
+        }
+
+        @keyframes pulse-disaster {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.92; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- DISASTER SURGE MODE OVERRIDE BANNER -->
+    {% if disaster_mode and disaster_mode.is_active %}
+    <div class="disaster-banner">
+        <div class="d-flex align-items-center">
+            <i class="bi bi-exclamation-octagon-fill fs-5 me-2"></i>
+            <span><strong>CRITICAL EMERGENCY ACTIVE:</strong> Disaster Response & Surge Mode Engaged. Standard billing gatekeeping is bypassed; rapid surge MRNs enabled.</span>
+        </div>
+        <div>
+            <a href="{% url 'emergency_surge_register' %}" class="btn btn-sm btn-light text-danger fw-bold me-2">
+                <i class="bi bi-lightning-charge-fill"></i> Rapid Surge Intake
+            </a>
+            <a href="{% url 'disaster_mode_toggle' %}" class="btn btn-sm btn-outline-light" onclick="return confirm('Deactivate Disaster Surge Mode?');">
+                Deactivate Surge
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- TOP NAVIGATION NAVBAR -->
+    <header class="navbar navbar-expand-lg hms-navbar px-3 py-2 sticky-top">
+        <div class="container-fluid px-0">
+            <!-- Brand -->
+            <a class="navbar-brand d-flex align-items-center fw-bold text-dark" href="{% url 'dashboard' %}">
+                <div class="bg-primary text-white rounded p-1 d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                    <i class="bi bi-hospital fs-6"></i>
+                </div>
+                <div>
+                    <span class="fs-5 tracking-tight text-primary">AURA</span><span class="fs-5 text-dark">HMS</span>
+                    <span class="badge bg-light text-secondary border ms-1 fw-normal" style="font-size: 0.65rem;">ENTERPRISE</span>
+                </div>
+            </a>
+
+            <!-- Quick Global Search Bar -->
+            <form class="d-none d-md-flex mx-auto" style="width: 380px;" action="{% url 'patient_list' %}" method="GET">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control border-start-0 ps-0" placeholder="Search by MRN, Name, Phone, or National ID...">
+                </div>
+            </form>
+
+            <!-- Top Right Staff Info & Actions -->
+            <div class="d-flex align-items-center gap-2">
+                <!-- Disaster Mode Toggle Button -->
+                {% if not disaster_mode or not disaster_mode.is_active %}
+                <a href="{% url 'disaster_mode_toggle' %}" class="btn btn-sm btn-outline-danger d-flex align-items-center" onclick="return confirm('Activate Emergency Disaster Surge Mode?');">
+                    <i class="bi bi-radioactive me-1"></i> Disaster Mode
+                </a>
+                {% endif %}
+
+                <!-- Safety Alerts Badge -->
+                <a href="{% url 'clinical_alerts' %}" class="btn btn-sm btn-outline-warning position-relative">
+                    <i class="bi bi-shield-exclamation"></i>
+                    {% if unacknowledged_alerts_count and unacknowledged_alerts_count > 0 %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                        {{ unacknowledged_alerts_count }}
+                    </span>
+                    {% endif %}
+                </a>
+
+                {% if request.user.is_authenticated %}
+                <div class="vr mx-1"></div>
+                <!-- Staff Profile Badge -->
+                <div class="d-flex align-items-center text-start">
+                    <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 0.85rem;">
+                        {{ request.user.first_name|default:request.user.username|slice:":1" }}{{ request.user.last_name|slice:":1" }}
+                    </div>
+                    <div class="d-none d-lg-block lh-1">
+                        <div class="fw-semibold text-dark" style="font-size: 0.88rem;">{{ request.user.full_name }}</div>
+                        <div class="d-flex align-items-center gap-1 mt-1">
+                            <span class="badge bg-secondary-subtle text-secondary border py-0 px-1" style="font-size: 0.68rem;">
+                                {{ request.user.primary_role }}
+                            </span>
+                            <small class="text-muted" style="font-size: 0.72rem;">{{ request.user.department }}</small>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="{% url 'logout' %}" class="btn btn-sm btn-outline-secondary ms-2" title="Sign Out">
+                    <i class="bi bi-box-arrow-right"></i>
+                </a>
+                {% else %}
+                <a href="{% url 'login' %}" class="btn btn-sm btn-primary">Sign In</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <div class="d-flex flex-grow-1">
+        <!-- SIDEBAR NAVIGATION -->
+        {% if request.user.is_authenticated %}
+        <nav class="hms-sidebar d-flex flex-column py-2">
+            <div class="sidebar-section-title">Core Operations</div>
+            <a href="{% url 'dashboard' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i> Executive Dashboard
+            </a>
+            <a href="{% url 'analytics_surveillance' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'analytics_surveillance' %}active{% endif %}">
+                <i class="bi bi-graph-up-arrow"></i> BI & HMIS Surveillance
+            </a>
+
+            <div class="sidebar-section-title">Front Desk & Intake</div>
+            <a href="{% url 'patient_list' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'patient_list' %}active{% endif %}">
+                <i class="bi bi-people"></i> Patient Registry (EMPI)
+            </a>
+            <a href="{% url 'patient_register' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'patient_register' %}active{% endif %}">
+                <i class="bi bi-person-plus"></i> New Registration
+            </a>
+            <a href="{% url 'emergency_surge_register' %}" class="hms-nav-link text-warning {% if request.resolver_match.url_name == 'emergency_surge_register' %}active{% endif %}">
+                <i class="bi bi-lightning-charge"></i> Rapid Surge Intake
+            </a>
+
+            <div class="sidebar-section-title">Clinical Services</div>
+            <a href="{% url 'triage_queue' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'triage_queue' %}active{% endif %}">
+                <i class="bi bi-activity"></i> Triage & NEWS2 Queue
+                {% if active_triage_count and active_triage_count > 0 %}
+                <span class="badge bg-danger ms-auto rounded-pill" style="font-size: 0.7rem;">{{ active_triage_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'consultation_queue' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'consultation_queue' %}active{% endif %}">
+                <i class="bi bi-stethoscope"></i> Doctor Consultations
+            </a>
+            <a href="{% url 'clinical_alerts' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'clinical_alerts' %}active{% endif %}">
+                <i class="bi bi-shield-alert"></i> CDSS Safety Alerts
+                {% if unacknowledged_alerts_count and unacknowledged_alerts_count > 0 %}
+                <span class="badge bg-warning text-dark ms-auto rounded-pill" style="font-size: 0.7rem;">{{ unacknowledged_alerts_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="sidebar-section-title">Diagnostics & Meds</div>
+            <a href="{% url 'lab_worklist' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'lab_worklist' %}active{% endif %}">
+                <i class="bi bi-moisture"></i> LIS Laboratory Worklist
+            </a>
+            <a href="{% url 'pharmacy_queue' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'pharmacy_queue' %}active{% endif %}">
+                <i class="bi bi-capsule"></i> Pharmacy Dispensing
+            </a>
+            <a href="{% url 'drug_inventory' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'drug_inventory' %}active{% endif %}">
+                <i class="bi bi-box-seam"></i> FEFO Drug Batches
+            </a>
+
+            <div class="sidebar-section-title">Inpatient & Nursing</div>
+            <a href="{% url 'ward_bed_map' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'ward_bed_map' %}active{% endif %}">
+                <i class="bi bi-grid-3x3-gap"></i> Ward & Bed Map
+                {% if active_admissions_count and active_admissions_count > 0 %}
+                <span class="badge bg-info ms-auto rounded-pill" style="font-size: 0.7rem;">{{ active_admissions_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="sidebar-section-title">Revenue Cycle (RCM)</div>
+            <a href="{% url 'billing_cashier' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'billing_cashier' %}active{% endif %}">
+                <i class="bi bi-cash-stack"></i> Patient Ledgers & Cashier
+            </a>
+
+            <div class="sidebar-section-title">Governance</div>
+            <a href="/admin/" target="_blank" class="hms-nav-link">
+                <i class="bi bi-gear"></i> Django Admin (RBAC)
+            </a>
+
+            <div class="mt-auto p-3 text-muted small border-top border-secondary border-opacity-25">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span>Staff ID:</span>
+                    <span class="mono text-light">{{ request.user.employee_id|default:"ADM-001" }}</span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between">
+                    <span>Phone:</span>
+                    <span class="text-light">{{ request.user.phone_number|default:"N/A" }}</span>
+                </div>
+            </div>
+        </nav>
+        {% endif %}
+
+        <!-- MAIN WORKSPACE -->
+        <main class="hms-workspace flex-grow-1">
+            <!-- Toast / Flash Messages -->
+            {% if messages %}
+            <div class="mb-3">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show d-flex align-items-center shadow-sm" role="alert">
+                    {% if message.tags == 'danger' %}
+                    <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
+                    {% elif message.tags == 'warning' %}
+                    <i class="bi bi-shield-exclamation fs-5 me-2"></i>
+                    {% elif message.tags == 'success' %}
+                    <i class="bi bi-check-circle-fill fs-5 me-2"></i>
+                    {% else %}
+                    <i class="bi bi-info-circle-fill fs-5 me-2"></i>
+                    {% endif %}
+                    <div>{{ message }}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,113 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Clinical Triage & NEWS2 Queue - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Clinical Triage & Early Warning Scoring (NEWS2) Queue</h3>
+        <p class="text-muted small mb-0">Prioritized algorithmic waiting list based on physiological deterioration acuity</p>
+    </div>
+    <a href="{% url 'patient_list' %}" class="btn btn-primary">
+        <i class="bi bi-person-plus me-1"></i> Intake Patient from EMPI
+    </a>
+</div>
+
+<div class="card card-hms shadow-sm mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-danger"><i class="bi bi-clock-history me-1"></i> Waiting for Physician Consultation (Priority Sorted)</h6>
+        <span class="badge bg-danger rounded-pill">{{ waiting_patients.count }} Queued</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-muted small text-uppercase">
+                <tr>
+                    <th>Acuity</th>
+                    <th>Patient / MRN</th>
+                    <th>NEWS2 Score</th>
+                    <th>Physiological Parameters</th>
+                    <th>Chief Complaint</th>
+                    <th>Triaged At</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in waiting_patients %}
+                <tr>
+                    <td>
+                        {% if t.acuity == 'RED' %}
+                        <span class="badge badge-acuity-red px-2 py-1"><i class="bi bi-exclamation-triangle-fill"></i> RED (Immediate)</span>
+                        {% elif t.acuity == 'YELLOW' %}
+                        <span class="badge badge-acuity-yellow px-2 py-1">YELLOW (Urgent)</span>
+                        {% else %}
+                        <span class="badge badge-acuity-green px-2 py-1">GREEN (Standard)</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'patient_detail' t.patient.mrn %}" class="fw-bold text-decoration-none text-dark">
+                            {{ t.patient.full_name }}
+                        </a>
+                        <div class="mono text-muted small">{{ t.patient.mrn }}</div>
+                    </td>
+                    <td>
+                        <span class="fs-5 fw-bold {% if t.news2_score >= 7 %}text-danger{% elif t.news2_score >= 4 %}text-warning{% else %}text-success{% endif %}">
+                            {{ t.news2_score }}
+                        </span>
+                    </td>
+                    <td class="small">
+                        <div><strong>BP:</strong> {{ t.systolic_bp }}/{{ t.diastolic_bp }} mmHg | <strong>HR:</strong> {{ t.heart_rate }} bpm</div>
+                        <div class="text-muted"><strong>SpO2:</strong> {{ t.oxygen_saturation }}% | <strong>RR:</strong> {{ t.respiratory_rate }}/min | <strong>T:</strong> {{ t.temperature }}°C</div>
+                    </td>
+                    <td class="small text-truncate" style="max-width: 250px;">{{ t.chief_complaint }}</td>
+                    <td class="small text-muted">{{ t.created_at|timesince }} ago</td>
+                    <td class="text-end">
+                        <a href="{% url 'consultation_create' t.id %}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-stethoscope"></i> Initiate Consult
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        <i class="bi bi-check2-all fs-2 text-success d-block mb-1"></i>
+                        No patients currently waiting in triage queue.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card card-hms shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom">
+        <h6 class="fw-bold mb-0 text-muted">Completed Consultations Today</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-muted small text-uppercase">
+                <tr>
+                    <th>Patient</th>
+                    <th>MRN</th>
+                    <th>Acuity</th>
+                    <th>Final Status</th>
+                    <th>Processed Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in completed_today %}
+                <tr>
+                    <td>{{ t.patient.full_name }}</td>
+                    <td class="mono small">{{ t.patient.mrn }}</td>
+                    <td><span class="badge bg-secondary">{{ t.get_acuity_display }}</span></td>
+                    <td><span class="badge bg-success">{{ t.get_status_display }}</span></td>
+                    <td class="small text-muted">{{ t.created_at|date:"M d, H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center py-3 text-muted">No consultations completed today yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

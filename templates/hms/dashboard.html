@@ -1,0 +1,290 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Executive & Clinical Dashboard - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Executive Clinical Operations Dashboard</h3>
+        <p class="text-muted small mb-0">Real-time Turnaround Time (TAT), Capacity, Clinical Acuity & Revenue Assurance</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'patient_register' %}" class="btn btn-primary d-flex align-items-center shadow-sm">
+            <i class="bi bi-person-plus me-1"></i> Register Patient
+        </a>
+        <a href="{% url 'emergency_surge_register' %}" class="btn btn-outline-danger d-flex align-items-center shadow-sm">
+            <i class="bi bi-lightning-charge-fill me-1"></i> Rapid Surge Intake
+        </a>
+    </div>
+</div>
+
+<!-- 1. TOP METRICS ROW -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-hms p-3 border-start border-4 border-primary">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <span class="text-muted small text-uppercase fw-bold">Active Patients</span>
+                    <h3 class="fw-bold mt-1 mb-0">{{ total_patients }}</h3>
+                    <small class="text-muted">Master Patient Index (EMPI)</small>
+                </div>
+                <div class="bg-primary-subtle text-primary rounded p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <i class="bi bi-people-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-hms p-3 border-start border-4 border-danger">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <span class="text-muted small text-uppercase fw-bold">Today's Triage Volume</span>
+                    <h3 class="fw-bold mt-1 mb-0">{{ today_triage }}</h3>
+                    <small class="text-danger fw-semibold">{{ critical_alerts }} High Risk EWS / Alerts</small>
+                </div>
+                <div class="bg-danger-subtle text-danger rounded p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <i class="bi bi-heart-pulse-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-hms p-3 border-start border-4 border-info">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <span class="text-muted small text-uppercase fw-bold">Bed Occupancy (BOR)</span>
+                    <h3 class="fw-bold mt-1 mb-0">{{ bor }}%</h3>
+                    <small class="text-muted">{{ occupied_beds }} of {{ total_beds }} beds occupied</small>
+                </div>
+                <div class="bg-info-subtle text-info rounded p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <i class="bi bi-hospital-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-hms p-3 border-start border-4 border-success">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <span class="text-muted small text-uppercase fw-bold">Today's Collections</span>
+                    <h3 class="fw-bold mt-1 mb-0">${{ today_revenue }}</h3>
+                    <small class="text-success fw-semibold">Settled Cash, Cards & Mobile</small>
+                </div>
+                <div class="bg-success-subtle text-success rounded p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <i class="bi bi-cash-stack fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. QUEUES & WORKFLOW STATUS ROW -->
+<div class="row g-4 mb-4">
+    <!-- Priority Doctor Outpatient Waiting Queue -->
+    <div class="col-lg-8">
+        <div class="card card-hms h-100 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <span class="bg-danger rounded-circle p-1 me-2" style="width: 10px; height: 10px;"></span>
+                    <h6 class="fw-bold mb-0">Prioritized Clinician Consultation Queue (Triage Sorted)</h6>
+                </div>
+                <a href="{% url 'triage_queue' %}" class="btn btn-sm btn-link text-decoration-none">Full Queue &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Acuity</th>
+                            <th>Patient / MRN</th>
+                            <th>NEWS2</th>
+                            <th>Vitals Snapshot</th>
+                            <th>Chief Complaint</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in triage_waiting %}
+                        <tr>
+                            <td>
+                                {% if t.acuity == 'RED' %}
+                                <span class="badge badge-acuity-red px-2 py-1"><i class="bi bi-exclamation-triangle-fill"></i> RED</span>
+                                {% elif t.acuity == 'YELLOW' %}
+                                <span class="badge badge-acuity-yellow px-2 py-1">YELLOW</span>
+                                {% else %}
+                                <span class="badge badge-acuity-green px-2 py-1">GREEN</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ t.patient.full_name }}</div>
+                                <div class="mono text-muted small">{{ t.patient.mrn }}</div>
+                            </td>
+                            <td>
+                                <span class="fw-bold {% if t.news2_score >= 7 %}text-danger fs-6{% elif t.news2_score >= 4 %}text-warning{% endif %}">
+                                    {{ t.news2_score }}
+                                </span>
+                            </td>
+                            <td class="small">
+                                <div>BP: {{ t.systolic_bp }}/{{ t.diastolic_bp }} | HR: {{ t.heart_rate }}</div>
+                                <div class="text-muted">SpO2: {{ t.oxygen_saturation }}% | T: {{ t.temperature }}°C</div>
+                            </td>
+                            <td class="small text-truncate" style="max-width: 200px;">
+                                {{ t.chief_complaint }}
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'consultation_create' t.id %}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-clipboard2-pulse"></i> Consult
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                <i class="bi bi-check2-circle fs-2 text-success d-block mb-1"></i>
+                                Outpatient consultation queue is currently clear.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Departmental Queues & Gatekeeping Status -->
+    <div class="col-lg-4">
+        <div class="card card-hms h-100 shadow-sm p-3">
+            <h6 class="fw-bold border-bottom pb-2 mb-3">Service Bottleneck & Pipeline Watch</h6>
+            
+            <div class="d-flex align-items-center justify-content-between p-2 mb-2 bg-light rounded">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-moisture fs-4 text-primary me-3"></i>
+                    <div>
+                        <div class="fw-semibold">Laboratory Worklist</div>
+                        <small class="text-muted">Pending phlebotomy / analyzer</small>
+                    </div>
+                </div>
+                <span class="badge bg-primary rounded-pill fs-6">{{ pending_labs }}</span>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between p-2 mb-2 bg-light rounded">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-cash-coin fs-4 text-warning me-3"></i>
+                    <div>
+                        <div class="fw-semibold">Prescriptions Awaiting Clearance</div>
+                        <small class="text-muted">Gatekeeping payment hold</small>
+                    </div>
+                </div>
+                <span class="badge bg-warning text-dark rounded-pill fs-6">{{ pending_rx }}</span>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between p-2 mb-3 bg-light rounded">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-capsule fs-4 text-success me-3"></i>
+                    <div>
+                        <div class="fw-semibold">Cleared for FEFO Dispensing</div>
+                        <small class="text-muted">Ready at pharmacy counter</small>
+                    </div>
+                </div>
+                <span class="badge bg-success rounded-pill fs-6">{{ ready_rx }}</span>
+            </div>
+
+            <hr class="my-2">
+            <h6 class="fw-bold mb-2">Acuity Distribution</h6>
+            <div style="height: 180px;">
+                <canvas id="acuityChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. DISEASE SURVEILLANCE & QUICK ACTIONS ROW -->
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card card-hms shadow-sm p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Public Health & HMIS Morbidity Surveillance (Top Diagnoses)</h6>
+                <span class="badge bg-light text-secondary border">ICD-10 Categorized</span>
+            </div>
+            <div class="row align-items-center">
+                <div class="col-md-7">
+                    <ul class="list-group list-group-flush small">
+                        {% for d in top_diagnoses %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div>
+                                <span class="mono fw-bold text-primary">{{ d.primary_icd10__code }}</span> - 
+                                {{ d.primary_icd10__description }}
+                            </div>
+                            <span class="badge bg-secondary-subtle text-secondary border rounded-pill">{{ d.total }} cases</span>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-muted">No consultations finalized yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="col-md-5 text-center p-3 bg-light rounded">
+                    <i class="bi bi-shield-check fs-1 text-primary mb-2 d-block"></i>
+                    <h6 class="fw-bold">Automated DHIS2 Reporting Gateway</h6>
+                    <p class="text-muted small mb-2">Aggregates HMIS 105 & notifiable epidemic disease indicators.</p>
+                    <a href="{% url 'analytics_surveillance' %}" class="btn btn-sm btn-outline-primary">View HMIS Export Preview</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-hms shadow-sm p-3">
+            <h6 class="fw-bold mb-3">Rapid Navigation Shortcuts</h6>
+            <div class="d-grid gap-2">
+                <a href="{% url 'triage_queue' %}" class="btn btn-outline-primary text-start">
+                    <i class="bi bi-activity me-2"></i> Clinical Triage Queue
+                </a>
+                <a href="{% url 'lab_worklist' %}" class="btn btn-outline-secondary text-start">
+                    <i class="bi bi-moisture me-2"></i> Laboratory (LIS) Analyzer Worklist
+                </a>
+                <a href="{% url 'ward_bed_map' %}" class="btn btn-outline-secondary text-start">
+                    <i class="bi bi-grid-3x3-gap me-2"></i> Inpatient Ward & Interactive Bed Map
+                </a>
+                <a href="{% url 'pharmacy_queue' %}" class="btn btn-outline-secondary text-start">
+                    <i class="bi bi-capsule me-2"></i> Pharmacy & FEFO Stock Allocations
+                </a>
+                <a href="{% url 'billing_cashier' %}" class="btn btn-outline-secondary text-start">
+                    <i class="bi bi-cash-stack me-2"></i> Cashier Settlement Desk
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const ctx = document.getElementById('acuityChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Red (Immediate)', 'Yellow (Urgent)', 'Green (Standard)'],
+            datasets: [{
+                data: [{{ red_count }}, {{ yellow_count }}, {{ green_count }}],
+                backgroundColor: ['#ef4444', '#eab308', '#22c55e'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { boxWidth: 12, font: { size: 11 } }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

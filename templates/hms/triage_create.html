@@ -1,0 +1,78 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Capture Vitals & NEWS2 Scoring - {{ patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card card-hms shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Clinical Intake Triage & Early Warning Scoring (NEWS2)</h4>
+                    <p class="text-muted small mb-0">Patient: <strong>{{ patient.full_name }}</strong> | MRN: <span class="mono text-primary">{{ patient.mrn }}</span></p>
+                </div>
+                <a href="{% url 'patient_detail' patient.mrn %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> EMR Chart
+                </a>
+            </div>
+
+            <div class="alert alert-info small mb-4">
+                <i class="bi bi-info-circle-fill me-1"></i>
+                <strong>Automated Acuity Logic:</strong> Early Warning Scores (NEWS2) are computed automatically upon form submission. A score of <strong>7+</strong> flags a <strong>RED (Immediate Resuscitation)</strong> acuity tag and broadcasts an emergency alert to the attending trauma/physician team.
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold text-muted">Chief Complaint & Presenting Symptoms *</label>
+                    {{ form.chief_complaint }}
+                </div>
+
+                <h6 class="fw-bold text-primary mb-3">Physiological Vital Signs</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-muted">Systolic BP (mmHg) *</label>
+                        {{ form.systolic_bp }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-muted">Diastolic BP (mmHg) *</label>
+                        {{ form.diastolic_bp }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-muted">Heart Rate / Pulse (bpm) *</label>
+                        {{ form.heart_rate }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-muted">Respiratory Rate (/min) *</label>
+                        {{ form.respiratory_rate }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-muted">Body Temp (°C) *</label>
+                        {{ form.temperature }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-muted">Oxygen Saturation (%) *</label>
+                        {{ form.oxygen_saturation }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-muted">Consciousness (AVPU) *</label>
+                        {{ form.consciousness_level }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-muted">Pain Score (0 - 10)</label>
+                        {{ form.pain_score }}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                    <a href="{% url 'patient_detail' patient.mrn %}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-danger px-4 fw-semibold">
+                        <i class="bi bi-heart-pulse-fill me-1"></i> Compute NEWS2 & Queue Patient
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

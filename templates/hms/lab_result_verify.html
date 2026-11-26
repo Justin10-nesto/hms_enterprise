@@ -1,0 +1,71 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Verify Diagnostic Result - {{ order.service.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-hms shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Laboratory / Radiologist Sign-off & Verification</h4>
+                    <p class="text-muted small mb-0">Order: <span class="mono text-primary">{{ order.order_number }}</span> | Patient: <strong>{{ order.patient.full_name }}</strong></p>
+                </div>
+                <a href="{% url 'lab_worklist' %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Worklist
+                </a>
+            </div>
+
+            <!-- REFERENCE RANGE REFERENCE CARD -->
+            <div class="card bg-light border p-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-bold text-dark mb-1">{{ order.service.name }} ({{ order.service.code }})</h6>
+                        <span class="badge bg-secondary">{{ order.service.get_category_display }}</span>
+                    </div>
+                    <div class="text-end small">
+                        {% if order.service.normal_min and order.service.normal_max %}
+                        <div><strong>Normal Reference Range:</strong> {{ order.service.normal_min }} - {{ order.service.normal_max }} {{ order.service.unit_of_measure }}</div>
+                        {% endif %}
+                        {% if order.service.critical_alert_threshold %}
+                        <div class="text-danger fw-semibold"><strong>Critical Threshold:</strong> {{ order.service.critical_alert_threshold }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Test Result Value * (Numeric or Diagnostic Finding)</label>
+                    {{ form.result_value }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Clinical Interpretation & Pathologist Notes</label>
+                    {{ form.result_interpretation }}
+                </div>
+
+                <div class="card border-danger bg-danger-subtle p-3 mb-4">
+                    <div class="form-check">
+                        {{ form.is_critical_value }}
+                        <label class="form-check-label fw-bold text-danger ms-2" for="{{ form.is_critical_value.id_for_label }}">
+                            Flag as CRITICAL VALUE (Emergency Escalation)
+                        </label>
+                    </div>
+                    <small class="text-muted mt-1 d-block">
+                        Checking this immediately broadcasts a life-threatening clinical safety alert to the ordering doctor and executive team.
+                    </small>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                    <a href="{% url 'lab_worklist' %}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-success px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i> Sign Off & Release Result to EMR
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

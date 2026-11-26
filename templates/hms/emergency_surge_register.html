@@ -1,0 +1,35 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Emergency Surge Intake - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card card-hms shadow-sm border-danger p-4 text-center">
+            <div class="bg-danger text-white rounded-circle d-inline-flex p-3 mb-3 mx-auto shadow" style="width: 70px; height: 70px; align-items: center; justify-content: center;">
+                <i class="bi bi-radioactive fs-2"></i>
+            </div>
+            <h4 class="fw-bold text-danger mb-1">Mass Casualty / Disaster Fast-Track Intake</h4>
+            <p class="text-muted small mb-4">
+                Section 27 Functional Protocol: Authorizes instantaneous generation of an anonymous barcoded surge MRN. Mandatory demographic and insurance gatekeeping checks are temporarily bypassed for immediate life-saving stabilization.
+            </p>
+
+            <div class="alert alert-warning text-start small mb-4">
+                <i class="bi bi-shield-exclamation me-1"></i>
+                <strong>Clinical Safety Assurance:</strong> The patient will be queued immediately for emergency triage (RED/YELLOW acuity tagging). A barcoded trauma wristband is auto-assigned for blood cross-matching and radiological orders.
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-lg w-100 py-3 fw-bold shadow">
+                    <i class="bi bi-lightning-charge-fill me-2"></i> Issue Rapid Surge MRN & Proceed to Triage
+                </button>
+            </form>
+
+            <div class="mt-3">
+                <a href="{% url 'dashboard' %}" class="text-muted small text-decoration-none">Cancel & Return to Standard Operations</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
