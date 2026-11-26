@@ -89,6 +89,13 @@ class Command(BaseCommand):
                 'view_drugbatch', 'add_drugbatch', 'change_drugbatch',
                 'view_ward', 'view_bed',
             ],
+            "Patient / Portal User": [
+                'view_patient',
+                'view_consultationnote',
+                'view_diagnosticorder',
+                'view_prescription',
+                'view_invoice',
+            ],
         }
 
         created_groups = {}
@@ -382,26 +389,55 @@ class Command(BaseCommand):
         tech_alex = CustomUser.objects.get(username="tech.alex")
         cashier_david = CustomUser.objects.get(username="cashier.david")
 
-        # Patient 1: John Doe (Severe respiratory symptoms -> RED acuity -> ICU Admission)
-        p1 = Patient.objects.create(
-            mrn=PatientService.generate_mrn(),
-            first_name="John",
-            last_name="Doe",
-            dob=datetime.date(1972, 8, 14),
-            gender="M",
-            national_id="NAT-10029381",
-            phone="+254712345678",
-            email="johndoe@example.com",
-            address="42 Riverside Drive, Nairobi",
-            blood_group="O+",
-            emergency_contact_name="Mary Doe",
-            emergency_contact_phone="+254712999888",
-            emergency_contact_relation="Spouse",
-            insurance_provider="National Hospital Insurance (NHIF/SHA)",
-            insurance_policy_number="NHIF-9918237",
-            insurance_scheme="Civil Service Comprehensive",
-            copay_percentage=Decimal('10.00')
+        # Create Dedicated Patient Portal User
+        patient_john, _ = CustomUser.objects.get_or_create(
+            username="patient.john",
+            defaults={
+                "email": "johndoe@example.com",
+                "first_name": "John",
+                "last_name": "Doe",
+                "phone_number": "+254712345678",
+                "date_of_birth": datetime.date(1972, 8, 14),
+                "gender": "M",
+                "national_id": "NAT-10029381",
+                "department": "Patient Portal",
+                "designation": "Outpatient / Inpatient",
+                "is_staff": False,
+                "is_superuser": False,
+            }
         )
+        patient_john.set_password("patient123")
+        patient_john.save()
+        patient_group = created_groups.get("Patient / Portal User")
+        if patient_group:
+            patient_john.groups.add(patient_group)
+
+        # Patient 1: John Doe (Severe respiratory symptoms -> RED acuity -> ICU Admission)
+        p1, _ = Patient.objects.get_or_create(
+            national_id="NAT-10029381",
+            defaults={
+                "user": patient_john,
+                "mrn": PatientService.generate_mrn(),
+                "first_name": "John",
+                "last_name": "Doe",
+                "dob": datetime.date(1972, 8, 14),
+                "gender": "M",
+                "phone": "+254712345678",
+                "email": "johndoe@example.com",
+                "address": "42 Riverside Drive, Nairobi",
+                "blood_group": "O+",
+                "emergency_contact_name": "Mary Doe",
+                "emergency_contact_phone": "+254712999888",
+                "emergency_contact_relation": "Spouse",
+                "insurance_provider": "National Hospital Insurance (NHIF/SHA)",
+                "insurance_policy_number": "NHIF-9918237",
+                "insurance_scheme": "Civil Service Comprehensive",
+                "copay_percentage": Decimal('10.00'),
+            }
+        )
+        if not p1.user:
+            p1.user = patient_john
+            p1.save(update_fields=['user'])
         # Log allergy to Penicillin
         PatientAllergy.objects.create(
             patient=p1,

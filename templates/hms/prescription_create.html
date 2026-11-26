@@ -1,6 +1,6 @@
 {% extends "hms/base.html" %}
 
-{% block title %}Write Electronic Prescription - {{ patient.full_name }}{% endblock %}
+{% block title %}E-Prescribing & Drug Safety - {{ patient.full_name }}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -8,7 +8,7 @@
         <div class="card card-hms shadow-sm p-4">
             <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
                 <div>
-                    <h4 class="fw-bold mb-1">CPOE Electronic Prescription (e-Prescribing)</h4>
+                    <h4 class="fw-bold mb-1">E-Prescribing & Clinical Safety Engine</h4>
                     <p class="text-muted small mb-0">Patient: <strong>{{ patient.full_name }}</strong> | MRN: <span class="mono text-primary">{{ patient.mrn }}</span></p>
                 </div>
                 <a href="{% url 'patient_detail' patient.mrn %}" class="btn btn-sm btn-outline-secondary">
@@ -16,42 +16,54 @@
                 </a>
             </div>
 
-            <div class="alert alert-warning small mb-4">
-                <i class="bi bi-shield-exclamation me-1"></i>
-                <strong>Clinical Decision Support Engine:</strong> Newly selected drugs are automatically evaluated in real-time against documented patient allergies and formulary contraindications before dispensing approval.
+            <!-- ALLERGIES WARNING BANNER -->
+            {% if patient.allergies.all %}
+            <div class="alert alert-danger mb-4">
+                <i class="bi bi-shield-slash-fill me-2 fs-5"></i>
+                <strong>Documented Patient Allergies:</strong>
+                <ul class="mb-0 mt-1">
+                    {% for a in patient.allergies.all %}
+                    <li><strong>{{ a.allergen }}</strong>: {{ a.reaction }} ({{ a.get_severity_display }})</li>
+                    {% endfor %}
+                </ul>
+                <div class="small mt-1 text-danger-emphasis">
+                    The CDSS engine will cross-check selected medications against these known contraindications.
+                </div>
             </div>
+            {% endif %}
 
             <form method="POST">
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label class="form-label small fw-semibold text-muted">Select Medication from Live Hospital Formulary *</label>
+                    <label class="form-label small fw-semibold text-muted">Formulary Pharmaceutical *</label>
                     {{ form.drug }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Dosage & Frequency Instructions</label>
+                    {{ form.dosage }}
                 </div>
 
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Dosage & Frequency Instructions *</label>
-                        {{ form.dosage }}
-                    </div>
-                    <div class="col-md-3">
                         <label class="form-label small fw-semibold text-muted">Duration (Days)</label>
                         {{ form.duration_days }}
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-semibold text-muted">Total Quantity</label>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Total Quantity Prescribed</label>
                         {{ form.quantity_prescribed }}
                     </div>
                 </div>
 
                 <div class="alert alert-light border small">
-                    <i class="bi bi-cash-stack me-1 text-success"></i>
-                    <strong>Clearance Gatekeeping:</strong> Once ordered, the drug item is posted to the patient ledger. The pharmacy dispensing counter will automatically unlock upon payment settlement or valid insurance pre-authorization.
+                    <i class="bi bi-info-circle me-1 text-primary"></i>
+                    <strong>Clearance Gatekeeping & FEFO Protocol:</strong> The prescription will be queued for financial settlement before unlocking dispensing at the pharmacy counter. The system will enforce First-Expired, First-Out (FEFO) batch deduction.
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 border-top pt-3">
                     <a href="{% url 'patient_detail' patient.mrn %}" class="btn btn-outline-secondary">Cancel</a>
                     <button type="submit" class="btn btn-warning px-4 fw-semibold text-dark">
-                        <i class="bi bi-check2-circle me-1"></i> Issue e-Prescription & Run Safety Checks
+                        <i class="bi bi-capsule me-1"></i> Issue Electronic Prescription
                     </button>
                 </div>
             </form>

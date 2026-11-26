@@ -1,0 +1,67 @@
+{% extends "hms/base.html" %}
+
+{% block title %}FEFO Drug Formulary & Inventory Batches - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Formulary Inventory & FEFO Batch Controls</h3>
+        <p class="text-muted small mb-0">First-Expired, First-Out (FEFO) automated allocation prevents shrinkage and stock expiration</p>
+    </div>
+    <a href="{% url 'pharmacy_queue' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Pharmacy Queue
+    </a>
+</div>
+
+<div class="card card-hms shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-muted small text-uppercase">
+                <tr>
+                    <th>Brand & Generic Name</th>
+                    <th>Form & Strength</th>
+                    <th>Unit Price</th>
+                    <th>Antibiotic?</th>
+                    <th>Known Contraindications</th>
+                    <th>Active FEFO Batches (Earliest Expiry First)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for drug in drugs %}
+                <tr>
+                    <td>
+                        <div class="fw-bold text-dark">{{ drug.brand_name }}</div>
+                        <div class="small text-muted">{{ drug.generic_name }}</div>
+                    </td>
+                    <td>{{ drug.dosage_form }} ({{ drug.strength }})</td>
+                    <td><strong>${{ drug.unit_price }}</strong></td>
+                    <td>
+                        {% if drug.is_antibiotic %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Stewardship Monitored</span>
+                        {% else %}
+                        <span class="badge bg-light text-muted border">General</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted" style="max-width: 250px;">{{ drug.known_contraindications|default:"None listed" }}</td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for batch in drug.batches.all %}
+                            <span class="badge bg-light text-dark border p-1 small" title="Batch {{ batch.batch_number }}">
+                                <span class="mono">{{ batch.batch_number }}</span>: 
+                                <strong class="text-primary">{{ batch.quantity_available }} units</strong>
+                                (Exp: {{ batch.expiry_date|date:"M Y" }})
+                            </span>
+                            {% empty %}
+                            <span class="badge bg-danger">Stockout</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No formulary items registered.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

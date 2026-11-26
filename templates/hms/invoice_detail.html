@@ -1,0 +1,149 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Invoice Settlement - {{ invoice.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card card-hms shadow-sm p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Patient Invoice & Split-Billing Statement</h4>
+                    <span class="mono fw-bold text-primary">{{ invoice.invoice_number }}</span> &bull; 
+                    Patient: <strong>{{ invoice.patient.full_name }}</strong> [{{ invoice.patient.mrn }}]
+                </div>
+                <div>
+                    <span class="badge {% if invoice.status == 'PAID' %}bg-success{% elif invoice.status == 'DISASTER_WAIVED' %}bg-info{% else %}bg-warning text-dark{% endif %} fs-6 px-3 py-2">
+                        {{ invoice.get_status_display }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- SPLIT-BILLING SUMMARY TILES -->
+            <div class="row g-3 mb-4 text-center">
+                <div class="col-md-3">
+                    <div class="p-3 bg-light rounded border">
+                        <small class="text-muted d-block">Total Billed Charges</small>
+                        <h4 class="fw-bold mb-0">${{ invoice.total_amount }}</h4>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 bg-light rounded border">
+                        <small class="text-primary d-block">Insurance Covered</small>
+                        <h4 class="fw-bold text-primary mb-0">${{ invoice.insurance_covered }}</h4>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 bg-light rounded border">
+                        <small class="text-danger d-block">Patient Co-Pay Payable</small>
+                        <h4 class="fw-bold text-danger mb-0">${{ invoice.patient_payable }}</h4>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 bg-light rounded border">
+                        <small class="text-success d-block">Remaining Balance Due</small>
+                        <h4 class="fw-bold {% if invoice.balance_due > 0 %}text-danger{% else %}text-success{% endif %} mb-0">${{ invoice.balance_due }}</h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ITEMIZED CHARGES TABLE -->
+            <h6 class="fw-bold border-bottom pb-2 mb-3">Itemized Accrued Service Charges</h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-sm table-hover align-middle">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th>Module</th>
+                            <th>Description</th>
+                            <th>Unit Fee</th>
+                            <th>Qty</th>
+                            <th>Total</th>
+                            <th>Insurance</th>
+                            <th>Patient Co-Pay</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in charges %}
+                        <tr>
+                            <td><span class="badge bg-light text-dark border">{{ c.get_module_display }}</span></td>
+                            <td>{{ c.description }}</td>
+                            <td>${{ c.unit_price }}</td>
+                            <td>{{ c.quantity }}</td>
+                            <td><strong>${{ c.total_amount }}</strong></td>
+                            <td class="text-primary">${{ c.insurance_portion }}</td>
+                            <td class="text-danger">${{ c.patient_copay_portion }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center text-muted">No line items.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- MULTI-MODAL PAYMENT COLLECTION FORM -->
+            {% if invoice.balance_due > 0 %}
+            <div class="card border-primary p-4 bg-primary-subtle mb-4">
+                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-credit-card-2-front me-2"></i> Cashier Multi-Modal Payment Processing</h5>
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-muted">Amount to Settle ($)</label>
+                            {{ form.amount_paid }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-muted">Payment Channel / Gateway</label>
+                            {{ form.payment_method }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-muted">Transaction Auth / Reference Code</label>
+                            {{ form.reference_code }}
+                        </div>
+                        <div class="col-12 mt-3 text-end">
+                            <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+                                <i class="bi bi-check2-circle me-1"></i> Receive Payment & Issue Financial Clearance
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- ISSUED RECEIPTS -->
+            <h6 class="fw-bold border-bottom pb-2 mb-3">Settlement Receipts Issued</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th>Receipt #</th>
+                            <th>Amount Paid</th>
+                            <th>Payment Channel</th>
+                            <th>Reference Code</th>
+                            <th>Cashier Officer</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in receipts %}
+                        <tr>
+                            <td class="mono fw-bold">{{ r.receipt_number }}</td>
+                            <td><strong class="text-success">${{ r.amount_paid }}</strong></td>
+                            <td><span class="badge bg-light text-dark border">{{ r.get_payment_method_display }}</span></td>
+                            <td class="mono small">{{ r.reference_code|default:"-" }}</td>
+                            <td class="small">{{ r.cashier.get_full_name|default:r.cashier.username }}</td>
+                            <td class="small text-muted">{{ r.timestamp|date:"M d, Y H:i" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-2 text-muted">No payment receipts issued yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-4 text-end">
+                <a href="{% url 'billing_cashier' %}" class="btn btn-outline-secondary">Back to Invoices</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Edit Staff Profile & Role Assignment - {{ target_user.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-hms shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Staff Privileging & Role Assignment</h4>
+                    <p class="text-muted small mb-0">Managing credentials and privileges for: <strong>{{ target_user.full_name }}</strong> (@{{ target_user.username }})</p>
+                </div>
+                <a href="{% url 'staff_user_list' %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Staff Directory
+                </a>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <!-- ROLE GROUP SELECTOR -->
+                <div class="card bg-primary-subtle border-primary p-3 mb-4">
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-shield-check me-1"></i> Upgrade / Assign RBAC Role Group</h6>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-muted">Assigned Hospital Role (e.g., Physician, Triage Nurse, Pharmacist, Lab Tech, Cashier, Admin)</label>
+                        {{ form.role_group }}
+                    </div>
+                    <small class="text-muted">
+                        Assigning a role group dynamically binds the user to that group's model-level permissions and unlocks their specialized department workflow dashboard.
+                    </small>
+                </div>
+
+                <h6 class="fw-bold text-dark mb-3">Professional Credentials & Contact Details</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">First Name</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Last Name</label>
+                        {{ form.last_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Email Address</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Phone Number</label>
+                        {{ form.phone_number }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Department</label>
+                        {{ form.department }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Designation / Title</label>
+                        {{ form.designation }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Employee ID</label>
+                        {{ form.employee_id }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Medical Council License Number</label>
+                        {{ form.license_number }}
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-dark border-top pt-3 mb-3">System Permissions & Status</h6>
+                <div class="d-flex flex-wrap gap-4 mb-4">
+                    <div class="form-check">
+                        {{ form.is_staff_active }}
+                        <label class="form-check-label small fw-semibold" for="{{ form.is_staff_active.id_for_label }}">
+                            Active Healthcare Staff
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        {{ form.is_staff }}
+                        <label class="form-check-label small fw-semibold" for="{{ form.is_staff.id_for_label }}">
+                            Staff Access (Allows internal system login)
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        {{ form.is_superuser }}
+                        <label class="form-check-label small fw-semibold text-danger" for="{{ form.is_superuser.id_for_label }}">
+                            Superuser Privileges (Executive Administrative Override)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                    <a href="{% url 'staff_user_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> Save Changes & Update Role
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

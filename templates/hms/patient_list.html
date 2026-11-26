@@ -84,13 +84,35 @@
                         {{ p.created_at|date:"M d, Y" }}
                     </td>
                     <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                            <a href="{% url 'patient_detail' p.mrn %}" class="btn btn-outline-primary" title="Longitudinal Chart">
+                        <div class="d-inline-flex gap-1 align-items-center">
+                            <a href="{% url 'patient_detail' p.mrn %}" class="btn btn-sm btn-outline-primary" title="Longitudinal 360 EMR">
                                 <i class="bi bi-folder2-open"></i> EMR
                             </a>
-                            <a href="{% url 'triage_create' p.mrn %}" class="btn btn-outline-danger" title="Intake Triage">
+                            <a href="{% url 'triage_create' p.mrn %}" class="btn btn-sm btn-outline-danger" title="Intake Triage">
                                 <i class="bi bi-heart-pulse"></i> Triage
                             </a>
+
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-light border dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li><h6 class="dropdown-header text-uppercase" style="font-size: 0.7rem;">Clinical Actions</h6></li>
+                                    <li><a class="dropdown-item" href="{% url 'consultation_direct_create' p.mrn %}"><i class="bi bi-clipboard2-pulse text-primary me-2"></i> Doctor Consultation</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'diagnostic_order_create' p.mrn %}"><i class="bi bi-moisture text-info me-2"></i> Order Lab / Radiology</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'prescription_create' p.mrn %}"><i class="bi bi-capsule text-warning me-2"></i> Prescribe Medication</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'inpatient_admit' p.mrn %}"><i class="bi bi-hospital text-secondary me-2"></i> Admit to Ward</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><h6 class="dropdown-header text-uppercase" style="font-size: 0.7rem;">Billing & Record Management</h6></li>
+                                    <li><a class="dropdown-item" href="{% url 'charge_create' p.mrn %}"><i class="bi bi-cash-coin text-success me-2"></i> Add Manual Charge</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'generate_patient_invoice' p.mrn %}"><i class="bi bi-receipt text-success me-2"></i> Consolidate Invoice</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'patient_edit' p.mrn %}"><i class="bi bi-pencil-square text-primary me-2"></i> Edit Demographics</a></li>
+                                    {% if request.user.is_superuser or request.user.is_admin_or_executive %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item text-danger" href="{% url 'patient_delete' p.mrn %}"><i class="bi bi-trash3 me-2"></i> Delete Patient</a></li>
+                                    {% endif %}
+                                </ul>
+                            </div>
                         </div>
                     </td>
                 </tr>

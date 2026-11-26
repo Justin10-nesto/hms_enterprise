@@ -1,0 +1,152 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Hospital Staff & RBAC User Management - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Staff Directory & RBAC Privileging Portal</h3>
+        <p class="text-muted small mb-0">Role-Based & Attribute-Based Access Control (RBAC/ABAC) governance & clinical credentialing</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'role_group_manage' %}" class="btn btn-outline-primary">
+            <i class="bi bi-shield-lock me-1"></i> Role Groups & Permissions
+        </a>
+        <a href="/admin/hms_core/customuser/add/" target="_blank" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i> Provision New Staff Account
+        </a>
+    </div>
+</div>
+
+<!-- STAT TILES -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card card-hms p-3 border-start border-4 border-primary">
+            <span class="text-muted small text-uppercase fw-bold">Total Platform Users</span>
+            <h3 class="fw-bold mt-1 mb-0">{{ total_users }}</h3>
+            <small class="text-muted">Staff and patient portal accounts</small>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card card-hms p-3 border-start border-4 border-success">
+            <span class="text-muted small text-uppercase fw-bold">Healthcare Workforce</span>
+            <h3 class="fw-bold mt-1 mb-0">{{ staff_count }}</h3>
+            <small class="text-success">Active credentialed hospital staff</small>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card card-hms p-3 border-start border-4 border-info">
+            <span class="text-muted small text-uppercase fw-bold">Registered Patient Users</span>
+            <h3 class="fw-bold mt-1 mb-0">{{ patient_users_count }}</h3>
+            <small class="text-info">Self-service personal health records</small>
+        </div>
+    </div>
+</div>
+
+<!-- FILTER SEARCH BAR -->
+<div class="card card-hms shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="{% url 'staff_user_list' %}" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-white text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by Name, Username, Employee ID, Department, or Phone...">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="role" class="form-select">
+                    <option value="">All Roles & Groups</option>
+                    {% for r in roles %}
+                    <option value="{{ r.name }}" {% if role_filter == r.name %}selected{% endif %}>{{ r.name }} ({{ r.user_count }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+                {% if q or role_filter %}
+                <a href="{% url 'staff_user_list' %}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- USERS DIRECTORY TABLE -->
+<div class="card card-hms shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-muted small text-uppercase">
+                <tr>
+                    <th>User & Credentials</th>
+                    <th>Employee ID / National ID</th>
+                    <th>Assigned Role Group</th>
+                    <th>Department & Designation</th>
+                    <th>Contact Phone</th>
+                    <th>Status</th>
+                    <th class="text-end">Privilege Management</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center me-2" style="width: 38px; height: 38px; font-size: 0.85rem;">
+                                {{ u.first_name|default:u.username|slice:":1" }}{{ u.last_name|slice:":1" }}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark">{{ u.full_name }}</div>
+                                <span class="mono small text-muted">@{{ u.username }}</span>
+                                {% if u.is_superuser %}
+                                <span class="badge bg-danger ms-1" style="font-size: 0.65rem;">SUPERUSER</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small">
+                        <div class="mono fw-bold">{{ u.employee_id|default:"-" }}</div>
+                        <div class="text-muted">{{ u.national_id|default:"-" }}</div>
+                    </td>
+                    <td>
+                        {% if u.groups.all %}
+                            {% for g in u.groups.all %}
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle py-1 px-2">
+                                <i class="bi bi-shield-check me-1"></i>{{ g.name }}
+                            </span>
+                            {% endfor %}
+                        {% else %}
+                            <span class="badge bg-light text-muted border">No Role Assigned</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        <strong>{{ u.department|default:"General" }}</strong>
+                        <div class="text-muted">{{ u.designation|default:"-" }}</div>
+                        {% if u.license_number %}
+                        <div class="text-primary mt-1" style="font-size: 0.72rem;">License: {{ u.license_number }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        <div><i class="bi bi-telephone text-muted me-1"></i>{{ u.phone_number|default:"-" }}</div>
+                        <div class="text-muted"><i class="bi bi-envelope text-muted me-1"></i>{{ u.email|default:"-" }}</div>
+                    </td>
+                    <td>
+                        {% if u.is_staff_active and u.is_active %}
+                        <span class="badge bg-success">Active Staff</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactive / Suspended</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'staff_user_edit' u.id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil-square me-1"></i> Edit / Upgrade Role
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center py-4 text-muted">No users found matching query.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

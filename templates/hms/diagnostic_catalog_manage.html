@@ -1,0 +1,132 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Diagnostic Catalog & Laboratory Services - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Diagnostic Test Catalog & Investigation Directory</h3>
+        <p class="text-muted small mb-0">Laboratory, Radiology, and Clinical Procedure Master Dictionary with reference ranges & fees</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'lab_worklist' %}" class="btn btn-outline-primary">
+            <i class="bi bi-moisture me-1"></i> LIS Worklist
+        </a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newTestModal">
+            <i class="bi bi-plus-circle me-1"></i> Add Diagnostic Service
+        </button>
+    </div>
+</div>
+
+<div class="card card-hms shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase text-muted">
+                <tr>
+                    <th>Test Code</th>
+                    <th>Investigation Name</th>
+                    <th>Category</th>
+                    <th>Standard Fee</th>
+                    <th>Reference Range</th>
+                    <th>Critical Alert Threshold</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in services %}
+                <tr>
+                    <td><span class="mono fw-bold text-primary">{{ s.code }}</span></td>
+                    <td>
+                        <strong class="text-dark">{{ s.name }}</strong>
+                    </td>
+                    <td>
+                        {% if s.category == 'LAB' %}
+                        <span class="badge bg-info-subtle text-info border border-info-subtle">Laboratory</span>
+                        {% elif s.category == 'RAD' %}
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Radiology / PACS</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Bedside Procedure</span>
+                        {% endif %}
+                    </td>
+                    <td><strong class="text-dark">${{ s.standard_fee }}</strong></td>
+                    <td class="small">
+                        {% if s.normal_min or s.normal_max %}
+                        {{ s.normal_min|default:"-" }} - {{ s.normal_max|default:"-" }} {{ s.unit_of_measure|default:"" }}
+                        {% else %}
+                        <span class="text-muted">Descriptive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if s.critical_alert_threshold %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ s.critical_alert_threshold }}</span>
+                        {% else %}
+                        <span class="text-muted small">Standard escalation</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No diagnostic services registered in catalog.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Add Diagnostic Service -->
+<div class="modal fade" id="newTestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle text-primary me-2"></i> Register New Diagnostic Service</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Investigation Name</label>
+                            {{ form.name }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Service Code</label>
+                            {{ form.code }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Modality Category</label>
+                            {{ form.category }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Standard Unit Fee ($)</label>
+                            {{ form.standard_fee }}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Normal Min</label>
+                            {{ form.normal_min }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Normal Max</label>
+                            {{ form.normal_max }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Unit of Measure</label>
+                            {{ form.unit_of_measure }}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Critical Notification Threshold</label>
+                            {{ form.critical_alert_threshold }}
+                            <small class="text-muted">E.g. values exceeding this trigger automated physician and SMS emergency alerts.</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save to Catalog</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

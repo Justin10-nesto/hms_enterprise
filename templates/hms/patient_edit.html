@@ -1,0 +1,115 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Edit Patient Record - {{ patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">Edit Patient Demographics & Insurance</h3>
+                <p class="text-muted small mb-0">MRN: <span class="mono fw-bold text-primary">{{ patient.mrn }}</span> &bull; Master Patient Index</p>
+            </div>
+            <a href="{% url 'patient_detail' patient.mrn %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Patient 360 EMR
+            </a>
+        </div>
+
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-person-gear text-primary me-2"></i> Update Demographic Profile</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">First Name</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Last Name</label>
+                            {{ form.last_name }}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Date of Birth</label>
+                            {{ form.dob }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Gender</label>
+                            {{ form.gender }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Blood Group</label>
+                            {{ form.blood_group }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">National ID / Passport</label>
+                            {{ form.national_id }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Primary Phone</label>
+                            {{ form.phone }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Email Address</label>
+                            {{ form.email }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Residential Address</label>
+                            {{ form.address }}
+                        </div>
+
+                        <div class="col-12 mt-4"><hr class="text-muted"></div>
+                        <div class="col-12">
+                            <h6 class="fw-bold text-primary mb-2"><i class="bi bi-shield-check me-1"></i> Insurance & Financial Clearance Rules</h6>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Insurance Payer / Scheme</label>
+                            {{ form.insurance_provider }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Policy / Member ID</label>
+                            {{ form.insurance_policy_number }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Patient Co-Pay (%)</label>
+                            {{ form.copay_percentage }}
+                            <small class="text-muted">Set 0% for 100% insurance coverage, 100% for cash/self-pay</small>
+                        </div>
+
+                        <div class="col-12 mt-4"><hr class="text-muted"></div>
+                        <div class="col-12">
+                            <h6 class="fw-bold text-danger mb-2"><i class="bi bi-telephone-forward me-1"></i> Emergency Contact</h6>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Contact Full Name</label>
+                            {{ form.emergency_contact_name }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Emergency Phone</label>
+                            {{ form.emergency_contact_phone }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Relationship</label>
+                            {{ form.emergency_contact_relation }}
+                        </div>
+
+                        <div class="col-12 mt-4 d-flex justify-content-end gap-2">
+                            <a href="{% url 'patient_detail' patient.mrn %}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check2-circle me-1"></i> Save Demographic Changes
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

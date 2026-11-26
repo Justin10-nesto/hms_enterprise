@@ -45,24 +45,103 @@
             z-index: 1020;
         }
 
-        /* Sidebar */
+        /* Tree-View Accordion Sidebar */
         .hms-sidebar {
-            width: 270px;
+            width: 280px;
             background-color: var(--hms-sidebar-bg);
             min-height: calc(100vh - 65px);
             color: var(--hms-sidebar-text);
-            transition: all 0.3s;
+            overflow-y: auto;
         }
 
-        .sidebar-section-title {
+        .sidebar-heading {
             font-size: 0.72rem;
             text-transform: uppercase;
             letter-spacing: 0.08em;
             color: #64748b;
             font-weight: 700;
-            padding: 0.75rem 1.25rem 0.25rem;
+            padding: 0.85rem 1.25rem 0.25rem;
         }
 
+        /* Tree Menu Buttons */
+        .tree-header-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0.65rem 1.25rem;
+            color: #cbd5e1;
+            background: transparent;
+            border: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-align: left;
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+        }
+
+        .tree-header-btn:hover {
+            color: #ffffff;
+            background-color: var(--hms-sidebar-hover);
+        }
+
+        .tree-header-btn i.main-icon {
+            font-size: 1.15rem;
+            margin-right: 0.75rem;
+            width: 22px;
+            text-align: center;
+        }
+
+        .tree-header-btn i.arrow-icon {
+            font-size: 0.75rem;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .tree-header-btn[aria-expanded="true"] {
+            color: #38bdf8;
+            background-color: rgba(56, 189, 248, 0.08);
+        }
+
+        .tree-header-btn[aria-expanded="true"] i.arrow-icon {
+            transform: rotate(90deg);
+        }
+
+        /* Sub-links in Tree */
+        .tree-submenu {
+            padding-left: 2rem;
+            background-color: rgba(0, 0, 0, 0.2);
+            border-left: 2px solid #334155;
+            margin-left: 1.5rem;
+            margin-right: 0.75rem;
+            border-radius: 0 0.35rem 0.35rem 0;
+        }
+
+        .tree-sublink {
+            display: flex;
+            align-items: center;
+            padding: 0.45rem 0.75rem;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 500;
+            border-radius: 0.35rem;
+            margin: 0.15rem 0;
+            transition: all 0.15s ease-in-out;
+        }
+
+        .tree-sublink:hover {
+            color: #ffffff;
+            background-color: var(--hms-sidebar-hover);
+            padding-left: 1rem;
+        }
+
+        .tree-sublink.active {
+            color: #38bdf8;
+            font-weight: 700;
+            background-color: rgba(56, 189, 248, 0.12);
+        }
+
+        /* Direct single nav link */
         .hms-nav-link {
             display: flex;
             align-items: center;
@@ -71,26 +150,23 @@
             text-decoration: none;
             font-size: 0.88rem;
             font-weight: 500;
-            border-left: 3px solid transparent;
             transition: all 0.15s ease-in-out;
         }
 
         .hms-nav-link:hover {
             color: #ffffff;
             background-color: var(--hms-sidebar-hover);
-            border-left-color: var(--hms-primary);
         }
 
         .hms-nav-link.active {
             color: #38bdf8;
             background-color: rgba(56, 189, 248, 0.12);
-            border-left-color: #38bdf8;
             font-weight: 600;
         }
 
         .hms-nav-link i {
             font-size: 1.15rem;
-            margin-right: 0.85rem;
+            margin-right: 0.75rem;
             width: 22px;
             text-align: center;
         }
@@ -136,12 +212,6 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            animation: pulse-disaster 2s infinite;
-        }
-
-        @keyframes pulse-disaster {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.92; }
         }
     </style>
     {% block extra_css %}{% endblock %}
@@ -153,15 +223,17 @@
     <div class="disaster-banner">
         <div class="d-flex align-items-center">
             <i class="bi bi-exclamation-octagon-fill fs-5 me-2"></i>
-            <span><strong>CRITICAL EMERGENCY ACTIVE:</strong> Disaster Response & Surge Mode Engaged. Standard billing gatekeeping is bypassed; rapid surge MRNs enabled.</span>
+            <span><strong>CRITICAL PROTOCOL:</strong> Mass Casualty Disaster Surge Active. Billing gatekeeping bypassed; rapid anonymous MRN intake enabled.</span>
         </div>
         <div>
+            {% if not request.user.is_patient %}
             <a href="{% url 'emergency_surge_register' %}" class="btn btn-sm btn-light text-danger fw-bold me-2">
                 <i class="bi bi-lightning-charge-fill"></i> Rapid Surge Intake
             </a>
             <a href="{% url 'disaster_mode_toggle' %}" class="btn btn-sm btn-outline-light" onclick="return confirm('Deactivate Disaster Surge Mode?');">
                 Deactivate Surge
             </a>
+            {% endif %}
         </div>
     </div>
     {% endif %}
@@ -180,36 +252,40 @@
                 </div>
             </a>
 
-            <!-- Quick Global Search Bar -->
+            <!-- Quick Global Search Bar (Only shown for Hospital Staff) -->
+            {% if request.user.is_authenticated and not request.user.is_patient %}
             <form class="d-none d-md-flex mx-auto" style="width: 380px;" action="{% url 'patient_list' %}" method="GET">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
                     <input type="text" name="q" class="form-control border-start-0 ps-0" placeholder="Search by MRN, Name, Phone, or National ID...">
                 </div>
             </form>
+            {% endif %}
 
-            <!-- Top Right Staff Info & Actions -->
-            <div class="d-flex align-items-center gap-2">
-                <!-- Disaster Mode Toggle Button -->
-                {% if not disaster_mode or not disaster_mode.is_active %}
-                <a href="{% url 'disaster_mode_toggle' %}" class="btn btn-sm btn-outline-danger d-flex align-items-center" onclick="return confirm('Activate Emergency Disaster Surge Mode?');">
-                    <i class="bi bi-radioactive me-1"></i> Disaster Mode
-                </a>
-                {% endif %}
-
-                <!-- Safety Alerts Badge -->
-                <a href="{% url 'clinical_alerts' %}" class="btn btn-sm btn-outline-warning position-relative">
-                    <i class="bi bi-shield-exclamation"></i>
-                    {% if unacknowledged_alerts_count and unacknowledged_alerts_count > 0 %}
-                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                        {{ unacknowledged_alerts_count }}
-                    </span>
+            <!-- Top Right Profile & Actions -->
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                {% if request.user.is_authenticated and not request.user.is_patient %}
+                    <!-- Disaster Mode Toggle Button for Admins -->
+                    {% if not disaster_mode or not disaster_mode.is_active %}
+                    <a href="{% url 'disaster_mode_toggle' %}" class="btn btn-sm btn-outline-danger d-flex align-items-center" onclick="return confirm('Activate Emergency Disaster Surge Mode?');">
+                        <i class="bi bi-radioactive me-1"></i> Disaster Mode
+                    </a>
                     {% endif %}
-                </a>
+
+                    <!-- Safety Alerts Badge -->
+                    <a href="{% url 'clinical_alerts' %}" class="btn btn-sm btn-outline-warning position-relative" title="Clinical Safety Alerts">
+                        <i class="bi bi-shield-exclamation"></i>
+                        {% if unacknowledged_alerts_count and unacknowledged_alerts_count > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ unacknowledged_alerts_count }}
+                        </span>
+                        {% endif %}
+                    </a>
+                {% endif %}
 
                 {% if request.user.is_authenticated %}
                 <div class="vr mx-1"></div>
-                <!-- Staff Profile Badge -->
+                <!-- User Profile Badge -->
                 <div class="d-flex align-items-center text-start">
                     <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 0.85rem;">
                         {{ request.user.first_name|default:request.user.username|slice:":1" }}{{ request.user.last_name|slice:":1" }}
@@ -229,89 +305,227 @@
                     <i class="bi bi-box-arrow-right"></i>
                 </a>
                 {% else %}
-                <a href="{% url 'login' %}" class="btn btn-sm btn-primary">Sign In</a>
+                <a href="{% url 'login' %}" class="btn btn-sm btn-outline-primary">Sign In</a>
+                <a href="{% url 'patient_portal_register' %}" class="btn btn-sm btn-primary">Patient Register</a>
                 {% endif %}
             </div>
         </div>
     </header>
 
     <div class="d-flex flex-grow-1">
-        <!-- SIDEBAR NAVIGATION -->
+        <!-- SIDEBAR NAVIGATION WITH TREE-VIEW DROPDOWNS -->
         {% if request.user.is_authenticated %}
-        <nav class="hms-sidebar d-flex flex-column py-2">
-            <div class="sidebar-section-title">Core Operations</div>
+        <nav class="hms-sidebar d-flex flex-column py-3">
+
+            {% if request.user.is_patient %}
+            <!-- ======================================================= -->
+            <!-- PATIENT PERSONAL HEALTH TREE MENU                       -->
+            <!-- ======================================================= -->
+            <div class="sidebar-heading">Patient Health Portal</div>
+            
             <a href="{% url 'dashboard' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                <i class="bi bi-speedometer2"></i> Executive Dashboard
-            </a>
-            <a href="{% url 'analytics_surveillance' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'analytics_surveillance' %}active{% endif %}">
-                <i class="bi bi-graph-up-arrow"></i> BI & HMIS Surveillance
+                <i class="bi bi-house-door"></i> My Health Overview
             </a>
 
-            <div class="sidebar-section-title">Front Desk & Intake</div>
-            <a href="{% url 'patient_list' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'patient_list' %}active{% endif %}">
-                <i class="bi bi-people"></i> Patient Registry (EMPI)
-            </a>
-            <a href="{% url 'patient_register' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'patient_register' %}active{% endif %}">
-                <i class="bi bi-person-plus"></i> New Registration
-            </a>
-            <a href="{% url 'emergency_surge_register' %}" class="hms-nav-link text-warning {% if request.resolver_match.url_name == 'emergency_surge_register' %}active{% endif %}">
-                <i class="bi bi-lightning-charge"></i> Rapid Surge Intake
+            <!-- Medical Records Dropdown -->
+            <div class="sidebar-tree-group">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treePatientRecords" aria-expanded="true">
+                    <div><i class="bi bi-folder2-open main-icon text-primary"></i> My Medical Records</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse show tree-submenu" id="treePatientRecords">
+                    {% if request.user.patient_record %}
+                    <a href="{% url 'patient_detail' request.user.patient_record.mrn %}" class="tree-sublink">
+                        <i class="bi bi-person-lines-fill me-2"></i> Comprehensive EMR Profile
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'dashboard' %}" class="tree-sublink">
+                        <i class="bi bi-journal-medical me-2"></i> Consultation Records
+                    </a>
+                    <a href="{% url 'dashboard' %}" class="tree-sublink">
+                        <i class="bi bi-moisture me-2"></i> Lab & Radiology Reports
+                    </a>
+                </div>
+            </div>
+
+            <!-- Pharmacy Dropdown -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treePatientRx" aria-expanded="false">
+                    <div><i class="bi bi-capsule main-icon text-warning"></i> My Medications</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse tree-submenu" id="treePatientRx">
+                    <a href="{% url 'dashboard' %}" class="tree-sublink">
+                        <i class="bi bi-receipt me-2"></i> Active Prescriptions
+                    </a>
+                </div>
+            </div>
+
+            <!-- Invoices Dropdown -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treePatientBilling" aria-expanded="false">
+                    <div><i class="bi bi-cash-stack main-icon text-success"></i> My Bills & Statements</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse tree-submenu" id="treePatientBilling">
+                    <a href="{% url 'dashboard' %}" class="tree-sublink">
+                        <i class="bi bi-credit-card me-2"></i> Invoices & Co-Pays
+                    </a>
+                </div>
+            </div>
+
+            {% else %}
+            <!-- ======================================================= -->
+            <!-- HOSPITAL WORKFORCE & CLINICAL TREE-VIEW NAVIGATION     -->
+            <!-- ======================================================= -->
+            <div class="sidebar-heading">Workforce Dashboard</div>
+            <a href="{% url 'dashboard' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i> Executive Overview
             </a>
 
-            <div class="sidebar-section-title">Clinical Services</div>
-            <a href="{% url 'triage_queue' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'triage_queue' %}active{% endif %}">
-                <i class="bi bi-activity"></i> Triage & NEWS2 Queue
-                {% if active_triage_count and active_triage_count > 0 %}
-                <span class="badge bg-danger ms-auto rounded-pill" style="font-size: 0.7rem;">{{ active_triage_count }}</span>
-                {% endif %}
-            </a>
-            <a href="{% url 'consultation_queue' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'consultation_queue' %}active{% endif %}">
-                <i class="bi bi-stethoscope"></i> Doctor Consultations
-            </a>
-            <a href="{% url 'clinical_alerts' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'clinical_alerts' %}active{% endif %}">
-                <i class="bi bi-shield-alert"></i> CDSS Safety Alerts
-                {% if unacknowledged_alerts_count and unacknowledged_alerts_count > 0 %}
-                <span class="badge bg-warning text-dark ms-auto rounded-pill" style="font-size: 0.7rem;">{{ unacknowledged_alerts_count }}</span>
-                {% endif %}
-            </a>
+            <!-- 1. Front Office & Intake Tree -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeIntake" aria-expanded="true">
+                    <div><i class="bi bi-person-badge main-icon text-info"></i> Patient Intake & EMPI</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse show tree-submenu" id="treeIntake">
+                    <a href="{% url 'patient_list' %}" class="tree-sublink {% if request.resolver_match.url_name == 'patient_list' %}active{% endif %}">
+                        <i class="bi bi-people me-2"></i> Master Patient Index (EMPI)
+                    </a>
+                    <a href="{% url 'patient_register' %}" class="tree-sublink {% if request.resolver_match.url_name == 'patient_register' %}active{% endif %}">
+                        <i class="bi bi-person-plus me-2"></i> Standard Registration
+                    </a>
+                    <a href="{% url 'emergency_surge_register' %}" class="tree-sublink text-warning {% if request.resolver_match.url_name == 'emergency_surge_register' %}active{% endif %}">
+                        <i class="bi bi-lightning-charge me-2"></i> Rapid Surge Intake
+                    </a>
+                </div>
+            </div>
 
-            <div class="sidebar-section-title">Diagnostics & Meds</div>
-            <a href="{% url 'lab_worklist' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'lab_worklist' %}active{% endif %}">
-                <i class="bi bi-moisture"></i> LIS Laboratory Worklist
-            </a>
-            <a href="{% url 'pharmacy_queue' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'pharmacy_queue' %}active{% endif %}">
-                <i class="bi bi-capsule"></i> Pharmacy Dispensing
-            </a>
-            <a href="{% url 'drug_inventory' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'drug_inventory' %}active{% endif %}">
-                <i class="bi bi-box-seam"></i> FEFO Drug Batches
-            </a>
+            <!-- 2. Clinical Care & Outpatient Tree -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeClinical" aria-expanded="true">
+                    <div><i class="bi bi-stethoscope main-icon text-danger"></i> Clinical Care & EMR</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse show tree-submenu" id="treeClinical">
+                    <a href="{% url 'triage_queue' %}" class="tree-sublink {% if request.resolver_match.url_name == 'triage_queue' %}active{% endif %}">
+                        <i class="bi bi-activity me-2"></i> Triage & NEWS2 Queue
+                        {% if active_triage_count and active_triage_count > 0 %}
+                        <span class="badge bg-danger ms-auto rounded-pill">{{ active_triage_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'consultation_queue' %}" class="tree-sublink {% if request.resolver_match.url_name == 'consultation_queue' %}active{% endif %}">
+                        <i class="bi bi-clipboard2-pulse me-2"></i> Doctor Consultations
+                    </a>
+                    <a href="{% url 'clinical_alerts' %}" class="tree-sublink {% if request.resolver_match.url_name == 'clinical_alerts' %}active{% endif %}">
+                        <i class="bi bi-shield-alert me-2"></i> CDSS Safety Alerts
+                        {% if unacknowledged_alerts_count and unacknowledged_alerts_count > 0 %}
+                        <span class="badge bg-warning text-dark ms-auto rounded-pill">{{ unacknowledged_alerts_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
 
-            <div class="sidebar-section-title">Inpatient & Nursing</div>
-            <a href="{% url 'ward_bed_map' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'ward_bed_map' %}active{% endif %}">
-                <i class="bi bi-grid-3x3-gap"></i> Ward & Bed Map
-                {% if active_admissions_count and active_admissions_count > 0 %}
-                <span class="badge bg-info ms-auto rounded-pill" style="font-size: 0.7rem;">{{ active_admissions_count }}</span>
-                {% endif %}
-            </a>
+            <!-- 3. Diagnostics (LIS/RIS) Tree -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeDiagnostics" aria-expanded="false">
+                    <div><i class="bi bi-moisture main-icon text-primary"></i> Diagnostics (LIS/RIS)</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse tree-submenu" id="treeDiagnostics">
+                    <a href="{% url 'lab_worklist' %}" class="tree-sublink {% if request.resolver_match.url_name == 'lab_worklist' %}active{% endif %}">
+                        <i class="bi bi-eyedropper me-2"></i> Analyzer Worklist
+                    </a>
+                </div>
+            </div>
 
-            <div class="sidebar-section-title">Revenue Cycle (RCM)</div>
-            <a href="{% url 'billing_cashier' %}" class="hms-nav-link {% if request.resolver_match.url_name == 'billing_cashier' %}active{% endif %}">
-                <i class="bi bi-cash-stack"></i> Patient Ledgers & Cashier
-            </a>
+            <!-- 4. Pharmacy & FEFO Inventory Tree -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treePharmacy" aria-expanded="false">
+                    <div><i class="bi bi-capsule main-icon text-warning"></i> Pharmacy & FEFO</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse tree-submenu" id="treePharmacy">
+                    <a href="{% url 'pharmacy_queue' %}" class="tree-sublink {% if request.resolver_match.url_name == 'pharmacy_queue' %}active{% endif %}">
+                        <i class="bi bi-check2-circle me-2"></i> Dispensing Queue
+                    </a>
+                    <a href="{% url 'drug_inventory' %}" class="tree-sublink {% if request.resolver_match.url_name == 'drug_inventory' %}active{% endif %}">
+                        <i class="bi bi-boxes me-2"></i> Formulary Batches
+                    </a>
+                </div>
+            </div>
 
-            <div class="sidebar-section-title">Governance</div>
-            <a href="/admin/" target="_blank" class="hms-nav-link">
-                <i class="bi bi-gear"></i> Django Admin (RBAC)
-            </a>
+            <!-- 5. Inpatient Care & Ward Tree -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeInpatient" aria-expanded="false">
+                    <div><i class="bi bi-hospital main-icon text-success"></i> Inpatient & eMAR</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse tree-submenu" id="treeInpatient">
+                    <a href="{% url 'ward_bed_map' %}" class="tree-sublink {% if request.resolver_match.url_name == 'ward_bed_map' %}active{% endif %}">
+                        <i class="bi bi-grid-3x3-gap me-2"></i> Ward & Bed Map
+                    </a>
+                </div>
+            </div>
+
+            <!-- 6. Revenue Cycle & Billing Tree -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeBilling" aria-expanded="false">
+                    <div><i class="bi bi-cash-stack main-icon text-success"></i> Revenue Cycle (RCM)</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse tree-submenu" id="treeBilling">
+                    <a href="{% url 'billing_cashier' %}" class="tree-sublink {% if request.resolver_match.url_name == 'billing_cashier' %}active{% endif %}">
+                        <i class="bi bi-cash-coin me-2"></i> Cashier Settlement Desk
+                    </a>
+                </div>
+            </div>
+
+            <!-- 7. BI & Public Health Surveillance Tree -->
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeBI" aria-expanded="false">
+                    <div><i class="bi bi-graph-up-arrow main-icon text-primary"></i> BI & HMIS Surveillance</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse tree-submenu" id="treeBI">
+                    <a href="{% url 'analytics_surveillance' %}" class="tree-sublink {% if request.resolver_match.url_name == 'analytics_surveillance' %}active{% endif %}">
+                        <i class="bi bi-virus me-2"></i> DHIS2 Morbidity Register
+                    </a>
+                </div>
+            </div>
+
+            <!-- 8. Administration & IAM Governance Tree -->
+            {% if request.user.is_superuser or request.user.is_admin_or_executive %}
+            <div class="sidebar-tree-group mt-1">
+                <button class="tree-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#treeAdmin" aria-expanded="true">
+                    <div><i class="bi bi-shield-lock main-icon text-danger"></i> Governance & IAM</div>
+                    <i class="bi bi-chevron-right arrow-icon"></i>
+                </button>
+                <div class="collapse show tree-submenu" id="treeAdmin">
+                    <a href="{% url 'staff_user_list' %}" class="tree-sublink {% if request.resolver_match.url_name == 'staff_user_list' %}active{% endif %}">
+                        <i class="bi bi-person-gear me-2"></i> Staff Users & Privileges
+                    </a>
+                    <a href="{% url 'role_group_manage' %}" class="tree-sublink {% if request.resolver_match.url_name == 'role_group_manage' %}active{% endif %}">
+                        <i class="bi bi-diagram-3 me-2"></i> Role Groups & Perms
+                    </a>
+                    <a href="/admin/" target="_blank" class="tree-sublink">
+                        <i class="bi bi-sliders me-2"></i> Django Super Admin
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            {% endif %}
 
             <div class="mt-auto p-3 text-muted small border-top border-secondary border-opacity-25">
                 <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span>Staff ID:</span>
-                    <span class="mono text-light">{{ request.user.employee_id|default:"ADM-001" }}</span>
+                    <span>Role:</span>
+                    <span class="text-light fw-semibold">{{ request.user.primary_role }}</span>
                 </div>
                 <div class="d-flex align-items-center justify-content-between">
-                    <span>Phone:</span>
-                    <span class="text-light">{{ request.user.phone_number|default:"N/A" }}</span>
+                    <span>Dept:</span>
+                    <span class="text-light">{{ request.user.department|default:"General" }}</span>
                 </div>
             </div>
         </nav>

@@ -1,0 +1,19 @@
+/* Enterprise Hospital Management System (AURA HMS) Custom Styling */
+.badge-acuity-red {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+.badge-acuity-yellow {
+    background-color: #f59e0b !important;
+    color: #1e293b !important;
+}
+
+.badge-acuity-green {
+    background-color: #16a34a !important;
+    color: #ffffff !important;
+}
+
+.mono {
+    font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
+}

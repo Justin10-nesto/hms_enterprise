@@ -1,0 +1,106 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Inpatient Ward & Bed Map - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Inpatient Ward & Interactive Bed Map</h3>
+        <p class="text-muted small mb-0">Real-time bed availability tracking across ICU, Surgical, Pediatric, and General Wings</p>
+    </div>
+    <div class="d-flex gap-2">
+        <span class="badge badge-acuity-green px-2 py-1"><i class="bi bi-circle-fill"></i> Vacant / Ready</span>
+        <span class="badge bg-primary px-2 py-1"><i class="bi bi-circle-fill"></i> Occupied</span>
+        <span class="badge bg-warning text-dark px-2 py-1"><i class="bi bi-circle-fill"></i> Sanitizing</span>
+    </div>
+</div>
+
+<!-- WARDS & BEDS MAP -->
+{% for ward in wards %}
+<div class="card card-hms shadow-sm mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0 text-dark">{{ ward.name }}</h5>
+            <small class="text-muted">{{ ward.get_ward_type_display }} &bull; {{ ward.floor }} &bull; Rate: ${{ ward.daily_rate }}/day</small>
+        </div>
+        <span class="badge bg-light text-secondary border">Total Beds: {{ ward.beds.count }}</span>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3">
+            {% for bed in ward.beds.all %}
+            <div class="col-6 col-sm-4 col-md-3 col-xl-2">
+                <div class="card h-100 p-3 text-center border {% if bed.status == 'VACANT' %}border-success bg-success-subtle{% elif bed.status == 'OCCUPIED' %}border-primary bg-primary-subtle{% elif bed.status == 'CLEANING' %}border-warning bg-warning-subtle{% else %}border-secondary bg-light{% endif %} shadow-sm">
+                    <i class="bi bi-hospital fs-3 mb-1 {% if bed.status == 'VACANT' %}text-success{% elif bed.status == 'OCCUPIED' %}text-primary{% elif bed.status == 'CLEANING' %}text-warning{% else %}text-secondary{% endif %}"></i>
+                    <div class="fw-bold small">{{ bed.bed_number }}</div>
+                    <span class="badge {% if bed.status == 'VACANT' %}bg-success{% elif bed.status == 'OCCUPIED' %}bg-primary{% elif bed.status == 'CLEANING' %}bg-warning text-dark{% else %}bg-secondary{% endif %} mt-1" style="font-size: 0.68rem;">
+                        {{ bed.get_status_display }}
+                    </span>
+
+                    {% if bed.status == 'CLEANING' %}
+                    <a href="{% url 'mark_bed_clean' bed.id %}" class="btn btn-sm btn-dark mt-2 py-0" style="font-size: 0.68rem;">
+                        <i class="bi bi-check-lg"></i> Mark Sanitized
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-muted">No beds mapped in this ward wing.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- CURRENT INPATIENT ADMISSIONS TABLE -->
+<div class="card card-hms shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-primary"><i class="bi bi-people-fill me-1"></i> Active Inpatient Admissions</h6>
+        <span class="badge bg-primary rounded-pill">{{ active_admissions.count }} Admitted</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-muted small text-uppercase">
+                <tr>
+                    <th>Admission #</th>
+                    <th>Patient</th>
+                    <th>Assigned Bed / Ward</th>
+                    <th>Reason for Admission</th>
+                    <th>Admitted Since</th>
+                    <th class="text-end">Bedside Management</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in active_admissions %}
+                <tr>
+                    <td><span class="mono fw-bold text-dark">{{ a.admission_number }}</span></td>
+                    <td>
+                        <a href="{% url 'patient_detail' a.patient.mrn %}" class="fw-bold text-dark text-decoration-none">
+                            {{ a.patient.full_name }}
+                        </a>
+                        <div class="mono small text-muted">{{ a.patient.mrn }}</div>
+                    </td>
+                    <td>
+                        <strong>{{ a.bed.ward.name }}</strong>
+                        <div class="small text-muted">Bed: {{ a.bed.bed_number }}</div>
+                    </td>
+                    <td class="small text-truncate" style="max-width: 250px;">{{ a.admission_reason }}</td>
+                    <td class="small text-muted">{{ a.admission_date|date:"M d, Y H:i" }} ({{ a.admission_date|timesince }})</td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'emar_view' a.id %}" class="btn btn-outline-primary">
+                                <i class="bi bi-clock-history"></i> Bedside eMAR
+                            </a>
+                            <a href="{% url 'inpatient_discharge' a.id %}" class="btn btn-outline-danger">
+                                <i class="bi bi-box-arrow-right"></i> Discharge
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No patients currently admitted in inpatient wards.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Consultation Note - Dr. {{ consultation.doctor.last_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Clinical Consultation Note</h3>
+        <p class="text-muted small mb-0">Encounter Date: {{ consultation.created_at|date:"F d, Y - H:i" }} &bull; Longitudinal EMR</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer me-1"></i> Print Clinical Note
+        </button>
+        <a href="{% url 'patient_detail' consultation.patient.mrn %}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-1"></i> Return to EMR
+        </a>
+    </div>
+</div>
+
+<div class="card card-hms shadow-sm mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold mb-0 text-dark">{{ consultation.patient.full_name }}</h5>
+            <span class="mono text-primary small">MRN: {{ consultation.patient.mrn }} &bull; Age: {{ consultation.patient.age }} yrs &bull; Sex: {{ consultation.patient.get_gender_display }}</span>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-primary fs-6">Attending: Dr. {{ consultation.doctor.get_full_name|default:consultation.doctor.username }}</span>
+            <div class="text-muted small mt-1">{{ consultation.doctor.department|default:"Clinical Services" }}</div>
+        </div>
+    </div>
+
+    <div class="card-body p-4">
+        <!-- ICD-10 Diagnosis -->
+        <div class="p-3 bg-light rounded border mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <span class="text-muted small text-uppercase fw-bold d-block">Primary ICD-10 Diagnosis</span>
+                    <h5 class="fw-bold text-primary mb-0 mt-1">
+                        <span class="badge bg-dark mono me-2">{{ consultation.primary_icd10.code }}</span>
+                        {{ consultation.primary_icd10.description }}
+                    </h5>
+                </div>
+                {% if consultation.secondary_icd10.all %}
+                <div class="col-md-6 mt-3 mt-md-0 border-start ps-md-4">
+                    <span class="text-muted small text-uppercase fw-bold d-block">Secondary Comorbidities</span>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        {% for sec in consultation.secondary_icd10.all %}
+                        <span class="badge bg-secondary">{{ sec.code }} - {{ sec.description|truncatechars:25 }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Structured SOAP Charting -->
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card border h-100">
+                    <div class="card-header bg-light py-2 fw-bold text-primary">
+                        <i class="bi bi-chat-left-quote me-1"></i> (S) Subjective Note
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0 text-dark" style="white-space: pre-line;">{{ consultation.subjective }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card border h-100">
+                    <div class="card-header bg-light py-2 fw-bold text-primary">
+                        <i class="bi bi-eye me-1"></i> (O) Objective Examination & Vitals
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0 text-dark" style="white-space: pre-line;">{{ consultation.objective }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card border h-100">
+                    <div class="card-header bg-light py-2 fw-bold text-primary">
+                        <i class="bi bi-clipboard2-pulse me-1"></i> (A) Clinical Assessment & Differential
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0 text-dark" style="white-space: pre-line;">{{ consultation.assessment }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card border h-100">
+                    <div class="card-header bg-light py-2 fw-bold text-primary">
+                        <i class="bi bi-journal-check me-1"></i> (P) Plan, Orders & Patient Directives
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0 text-dark" style="white-space: pre-line;">{{ consultation.plan }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if consultation.follow_up_date %}
+        <div class="mt-4 p-3 bg-primary-subtle text-primary rounded border border-primary-subtle d-flex align-items-center">
+            <i class="bi bi-calendar-event fs-4 me-3"></i>
+            <div>
+                <strong>Scheduled Follow-up Consultation:</strong>
+                <div>Patient requested to return on: {{ consultation.follow_up_date|date:"l, F d, Y" }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Quick Orders Initiator from Consultation -->
+        <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="text-muted small">Electronic Signature Verified &bull; License: {{ consultation.doctor.license_number|default:"KMPDC-REG" }}</span>
+            <div class="d-flex gap-2">
+                <a href="{% url 'diagnostic_order_create' consultation.patient.mrn %}" class="btn btn-sm btn-outline-info text-dark">
+                    <i class="bi bi-moisture me-1"></i> Order Laboratory / Imaging
+                </a>
+                <a href="{% url 'prescription_create' consultation.patient.mrn %}" class="btn btn-sm btn-outline-warning text-dark">
+                    <i class="bi bi-capsule me-1"></i> Prescribe Medication
+                </a>
+                <a href="{% url 'inpatient_admit' consultation.patient.mrn %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-hospital me-1"></i> Admit to Ward
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

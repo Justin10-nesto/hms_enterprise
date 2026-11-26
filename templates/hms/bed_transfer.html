@@ -1,0 +1,46 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Transfer Inpatient Bed - {{ admission.patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-arrow-left-right text-primary me-2"></i> Inpatient Bed Transfer</h5>
+                <span class="mono text-muted small">{{ admission.admission_number }}</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="p-3 bg-light rounded border mb-4">
+                    <h6 class="fw-bold text-dark mb-1">{{ admission.patient.full_name }} ({{ admission.patient.mrn }})</h6>
+                    <div class="text-muted small">
+                        Current Location: <strong>{{ admission.bed.ward.name }} - Bed {{ admission.bed.bed_number }}</strong>
+                        ({{ admission.bed.ward.get_ward_type_display }})
+                    </div>
+                </div>
+
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Target Destination Bed (Vacant / Ready Only)</label>
+                        {{ form.new_bed }}
+                        <small class="text-muted">The previous bed will automatically be designated for housekeeping and sanitization.</small>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Clinical Reason for Transfer</label>
+                        {{ form.transfer_reason }}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'ward_bed_map' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check2-circle me-1"></i> Confirm Bed Transfer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

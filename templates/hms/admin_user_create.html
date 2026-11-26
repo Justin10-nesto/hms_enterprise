@@ -1,0 +1,100 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Create Healthcare Professional - Staff Governance{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">Onboard Healthcare Staff & Privileging</h3>
+                <p class="text-muted small mb-0">Role-Based & Attribute-Based Access Control (RBAC/ABAC) Provisioning</p>
+            </div>
+            <a href="{% url 'staff_user_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Staff Directory
+            </a>
+        </div>
+
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-person-plus text-primary me-2"></i> Professional Profile & Role Assignment</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Login Username</label>
+                            {{ form.username }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Initial Password</label>
+                            {{ form.password }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">First Name</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Last Name</label>
+                            {{ form.last_name }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Email Address</label>
+                            {{ form.email }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Phone Number</label>
+                            {{ form.phone_number }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Department / Clinical Unit</label>
+                            {{ form.department }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Official Designation</label>
+                            {{ form.designation }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Employee ID Badge</label>
+                            {{ form.employee_id }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Medical License / Board Registration</label>
+                            {{ form.license_number }}
+                        </div>
+
+                        <div class="col-12 mt-4"><hr class="text-muted"></div>
+                        <div class="col-12">
+                            <h6 class="fw-bold text-primary mb-2"><i class="bi bi-shield-lock me-1"></i> RBAC Role Group Assignment</h6>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Assign Role Group</label>
+                            {{ form.role_group }}
+                            <small class="text-muted">Determines access permissions, clinical queues, and administrative privileges.</small>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-center mt-4">
+                            <div class="form-check">
+                                {{ form.is_staff }}
+                                <label class="form-check-label fw-semibold">Grant Staff Portal Access</label>
+                            </div>
+                        </div>
+
+                        <div class="col-12 mt-4 d-flex justify-content-end gap-2">
+                            <a href="{% url 'staff_user_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check2-circle me-1"></i> Provision Healthcare User
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

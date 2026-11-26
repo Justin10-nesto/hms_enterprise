@@ -1,0 +1,99 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Patient Ledgers & Cashier Desk - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Revenue Cycle Management (RCM) & Cashier Settlement Desk</h3>
+        <p class="text-muted small mb-0">Unified charge aggregation, split-billing engine, and financial clearance gatekeeping</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- PENDING INVOICES AWAITING PAYMENT -->
+    <div class="col-lg-7">
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-warning"><i class="bi bi-hourglass-split me-1"></i> Pending Invoices (Awaiting Patient Settlement)</h6>
+                <span class="badge bg-warning text-dark rounded-pill">{{ pending_invoices.count }} Pending</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Patient / MRN</th>
+                            <th>Total Billed</th>
+                            <th>Insurance Covered</th>
+                            <th>Patient Balance Due</th>
+                            <th class="text-end">Cashier Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in pending_invoices %}
+                        <tr>
+                            <td><span class="mono fw-bold text-dark">{{ inv.invoice_number }}</span></td>
+                            <td>
+                                <a href="{% url 'patient_detail' inv.patient.mrn %}" class="fw-bold text-dark text-decoration-none">
+                                    {{ inv.patient.full_name }}
+                                </a>
+                                <div class="mono small text-muted">{{ inv.patient.mrn }}</div>
+                            </td>
+                            <td>${{ inv.total_amount }}</td>
+                            <td class="text-primary">${{ inv.insurance_covered }}</td>
+                            <td><strong class="text-danger fs-6">${{ inv.balance_due }}</strong></td>
+                            <td class="text-end">
+                                <a href="{% url 'invoice_detail' inv.id %}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-cash-coin"></i> Collect & Clear
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted">No pending invoices awaiting cashier payment.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECENTLY SETTLED INVOICES -->
+    <div class="col-lg-5">
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-success"><i class="bi bi-check-circle-fill me-1"></i> Settled & Cleared Invoices</h6>
+                <span class="badge bg-success rounded-pill">{{ paid_invoices.count }} Settled</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Patient</th>
+                            <th>Total Paid</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in paid_invoices %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'invoice_detail' inv.id %}" class="mono fw-bold text-decoration-none">
+                                    {{ inv.invoice_number }}
+                                </a>
+                            </td>
+                            <td class="small">{{ inv.patient.full_name }}</td>
+                            <td><strong class="text-success">${{ inv.amount_paid }}</strong></td>
+                            <td class="small text-muted">{{ inv.created_at|date:"M d, H:i" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center py-3 text-muted">No settled invoices today.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

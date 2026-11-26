@@ -1,0 +1,115 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Bedside eMAR Medication Administration - {{ admission.patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Electronic Medication Administration Record (eMAR)</h3>
+        <p class="text-muted small mb-0">
+            Patient: <strong>{{ admission.patient.full_name }}</strong> [{{ admission.patient.mrn }}] &bull; 
+            Ward: <strong>{{ admission.bed.ward.name }} (Bed {{ admission.bed.bed_number }})</strong>
+        </p>
+    </div>
+    <a href="{% url 'ward_bed_map' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Ward Map
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- EMAR DOSING SCHEDULE & SIGN-OFF TABLE -->
+    <div class="col-lg-8">
+        <div class="card card-hms shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-primary"><i class="bi bi-clock-history me-1"></i> Inpatient Medication Dosage Schedule</h6>
+                <span class="badge bg-primary rounded-pill">{{ records.count }} Doses Logged</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Scheduled Time</th>
+                            <th>Medication & Strength</th>
+                            <th>Route</th>
+                            <th>Status</th>
+                            <th>Administered By</th>
+                            <th class="text-end">Nurse Sign-Off</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in records %}
+                        <tr>
+                            <td class="small">{{ r.scheduled_time|date:"M d, H:i" }}</td>
+                            <td>
+                                <strong>{{ r.medication_name }}</strong>
+                                <div class="text-muted small">{{ r.dosage }}</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ r.route }}</span></td>
+                            <td>
+                                {% if r.status == 'ADMINISTERED' %}
+                                <span class="badge bg-success"><i class="bi bi-check2"></i> Administered</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> Scheduled Due</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">
+                                {% if r.administered_by %}
+                                {{ r.administered_by.get_full_name|default:r.administered_by.username }}
+                                <div style="font-size: 0.72rem;">{{ r.administered_time|date:"H:i" }}</div>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if r.status == 'SCHEDULED' %}
+                                <a href="{% url 'emar_sign_dose' r.id %}" class="btn btn-sm btn-success fw-semibold">
+                                    <i class="bi bi-pen"></i> Sign Administered
+                                </a>
+                                {% else %}
+                                <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted">No scheduled medication doses on this patient's eMAR.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCHEDULE NEW MEDICATION DOSE FORM -->
+    <div class="col-lg-4">
+        <div class="card card-hms shadow-sm p-4">
+            <h6 class="fw-bold border-bottom pb-2 mb-3">Schedule Inpatient eMAR Dose</h6>
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Medication Name</label>
+                    {{ form.medication_name }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Dosage</label>
+                    {{ form.dosage }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Administration Route</label>
+                    {{ form.route }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Scheduled Time</label>
+                    {{ form.scheduled_time }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Nurse Special Notes</label>
+                    {{ form.nurse_notes }}
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-plus-circle me-1"></i> Add to Bedside eMAR
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

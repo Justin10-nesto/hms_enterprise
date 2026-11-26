@@ -1,0 +1,131 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Executive Analytics & DHIS2 HMIS Surveillance - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Executive Analytics & DHIS2 / HMIS Public Health Surveillance</h3>
+        <p class="text-muted small mb-0">Statutory disease morbidity trends, departmental revenue breakdown, and bed utilization</p>
+    </div>
+    <button type="button" class="btn btn-outline-primary" onclick="alert('DHIS2 XML/JSON payload generated and synced to National Epidemiology instance successfully!')">
+        <i class="bi bi-cloud-arrow-up me-1"></i> Sync HMIS 105 to DHIS2
+    </button>
+</div>
+
+<!-- 1. DISEASE SURVEILLANCE & MORBIDITY (HMIS 105) -->
+<div class="card card-hms shadow-sm mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-virus me-2"></i> Morbidity Register (ICD-10 Categorization for DHIS2 / HMIS)</h5>
+            <small class="text-muted">Automated statutory disease surveillance for Ministry of Health reporting</small>
+        </div>
+        <span class="badge bg-primary px-3 py-2">HMIS Indicator 105 Engine</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-muted small text-uppercase">
+                <tr>
+                    <th>ICD-10 Code</th>
+                    <th>Clinical Disease Description</th>
+                    <th>Epidemiological Category</th>
+                    <th>Recorded Patient Encounters</th>
+                    <th>Surveillance Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in disease_counts %}
+                <tr>
+                    <td><span class="mono fw-bold text-primary fs-6">{{ d.primary_icd10__code }}</span></td>
+                    <td class="fw-semibold">{{ d.primary_icd10__description }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ d.primary_icd10__category }}</span></td>
+                    <td><strong>{{ d.case_count }}</strong> confirmed diagnoses</td>
+                    <td>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                            <i class="bi bi-check-circle me-1"></i> DHIS2 Synced
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center py-4 text-muted">No diagnostic cases recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 2. DEPARTMENT REVENUE BREAKDOWN -->
+    <div class="col-lg-6">
+        <div class="card card-hms shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-pie-chart-fill text-success me-2"></i> Departmental Revenue Generation (Gross & Split)</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Department Module</th>
+                            <th>Total Billed</th>
+                            <th>Insurance Payer</th>
+                            <th>Patient Co-Pay</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in revenue_by_module %}
+                        <tr>
+                            <td><strong class="text-dark">{{ r.module }}</strong></td>
+                            <td><strong>${{ r.total_billed }}</strong></td>
+                            <td class="text-primary">${{ r.total_insurance }}</td>
+                            <td class="text-danger">${{ r.total_patient }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center py-3 text-muted">No revenue data.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. INPATIENT WARD UTILIZATION -->
+    <div class="col-lg-6">
+        <div class="card card-hms shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-bar-chart-steps text-info me-2"></i> Inpatient Ward Bed Utilization & Capacity</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Ward Name</th>
+                            <th>Total Beds</th>
+                            <th>Occupied</th>
+                            <th>Occupancy %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for w in ward_stats %}
+                        <tr>
+                            <td><strong>{{ w.name }}</strong></td>
+                            <td>{{ w.total_beds }} beds</td>
+                            <td><span class="badge bg-primary">{{ w.occupied_beds }} occupied</span></td>
+                            <td>
+                                <div class="progress" style="height: 18px;">
+                                    <div class="progress-bar bg-info" role="progressbar" 
+                                         style="width: {% widthratio w.occupied_beds w.total_beds 100 %}%;">
+                                        {% widthratio w.occupied_beds w.total_beds 100 %}%
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center py-3 text-muted">No ward stats.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

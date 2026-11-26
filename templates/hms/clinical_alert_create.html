@@ -1,0 +1,48 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Broadcast Clinical Safety Alert - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card card-hms shadow-sm border-danger">
+            <div class="card-header bg-danger text-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="bi bi-shield-exclamation me-2"></i> Broadcast Clinical Safety Escalation</h5>
+                <span class="badge bg-white text-danger fw-bold">CDSS EMERGENCY</span>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Target Patient</label>
+                        {{ form.patient }}
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Alert Classification</label>
+                            {{ form.alert_type }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Acuity Severity</label>
+                            {{ form.severity }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Clinical Directives, Warnings & Action Protocols</label>
+                        {{ form.message }}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'clinical_alerts' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-danger px-4">
+                            <i class="bi bi-broadcast me-1"></i> Dispatch Emergency Alert
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

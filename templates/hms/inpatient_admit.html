@@ -1,0 +1,46 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Inpatient Bed Admission - {{ patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-hms shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Inpatient Ward Bed Allocation</h4>
+                    <p class="text-muted small mb-0">Patient: <strong>{{ patient.full_name }}</strong> | MRN: <span class="mono text-primary">{{ patient.mrn }}</span></p>
+                </div>
+                <a href="{% url 'ward_bed_map' %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Bed Map
+                </a>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Select Available Ward Bed *</label>
+                    {{ form.bed }}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold text-muted">Clinical Reason & Admitting Diagnosis *</label>
+                    {{ form.admission_reason }}
+                </div>
+
+                <div class="alert alert-light border small">
+                    <i class="bi bi-info-circle me-1 text-primary"></i>
+                    <strong>Automated Bed Charge:</strong> Admitting will change the bed status to OCCUPIED and automatically post Day 1 room accommodation charges to the patient's billing invoice.
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                    <a href="{% url 'patient_detail' patient.mrn %}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i> Confirm Inpatient Admission
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

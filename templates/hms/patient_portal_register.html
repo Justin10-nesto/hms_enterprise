@@ -1,0 +1,114 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Patient Portal Self-Service Registration - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-hms shadow-sm p-4">
+            <div class="text-center border-bottom pb-3 mb-4">
+                <div class="bg-primary text-white rounded d-inline-flex p-3 mb-2 shadow-sm">
+                    <i class="bi bi-person-badge fs-2"></i>
+                </div>
+                <h4 class="fw-bold mb-1">Patient Portal Self-Service Registration</h4>
+                <p class="text-muted small mb-0">Create your personal health record account with an immutable Medical Record Number (MRN)</p>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                
+                {% if form.errors %}
+                <div class="alert alert-danger small mb-4">
+                    <strong>Please correct the following errors:</strong>
+                    <ul class="mb-0 mt-1">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li>{{ field.label }}: {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <h6 class="fw-bold text-primary mb-3">1. Account Credentials</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Desired Username *</label>
+                        {{ form.username }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Email Address *</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Password *</label>
+                        {{ form.password }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Confirm Password *</label>
+                        {{ form.confirm_password }}
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-primary mb-3">2. Personal Demographics</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">First Name *</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Last Name *</label>
+                        {{ form.last_name }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold text-muted">Date of Birth</label>
+                        {{ form.dob }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold text-muted">Biological Sex *</label>
+                        {{ form.gender }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold text-muted">Blood Group *</label>
+                        {{ form.blood_group }}
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-primary mb-3">3. Contact & Insurance Details</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Phone Number *</label>
+                        {{ form.phone }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">National ID / Passport</label>
+                        {{ form.national_id }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold text-muted">Residential Address</label>
+                        {{ form.address }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Insurance Payer / Provider</label>
+                        {{ form.insurance_provider }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Policy / Member Number</label>
+                        {{ form.insurance_policy_number }}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                    <a href="{% url 'login' %}" class="btn btn-outline-secondary">Already registered? Log in</a>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> Register & Enter Patient Portal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

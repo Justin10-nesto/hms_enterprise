@@ -1,0 +1,36 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Confirm Delete Patient - {{ patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card card-hms shadow-sm border-danger">
+            <div class="card-header bg-danger text-white py-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i> Confirm Patient Deletion</h5>
+            </div>
+            <div class="card-body p-4">
+                <p class="fs-6">Are you sure you want to permanently delete the patient record for:</p>
+                <div class="bg-light p-3 rounded border mb-3">
+                    <h5 class="fw-bold text-dark mb-1">{{ patient.full_name }}</h5>
+                    <div class="mono text-primary small">MRN: {{ patient.mrn }}</div>
+                    <div class="text-muted small mt-1">National ID: {{ patient.national_id|default:"N/A" }} &bull; Phone: {{ patient.phone }}</div>
+                </div>
+
+                <div class="alert alert-warning small">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <strong>Caution:</strong> This action will cascade and remove associated triage entries, consultations, lab requests, prescriptions, and billing ledgers.
+                </div>
+
+                <form method="POST" class="d-flex justify-content-end gap-2 mt-4">
+                    {% csrf_token %}
+                    <a href="{% url 'patient_detail' patient.mrn %}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-danger px-4">
+                        <i class="bi bi-trash3 me-1"></i> Confirm & Delete Patient
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

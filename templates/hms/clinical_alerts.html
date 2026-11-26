@@ -1,0 +1,74 @@
+{% extends "hms/base.html" %}
+
+{% block title %}Clinical Decision Support & Safety Alerts - Enterprise HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Clinical Safety & Life-Threatening Escalation Center</h3>
+        <p class="text-muted small mb-0">High-priority alerts for critical lab values, anaphylactic allergies, and severe NEWS2 scores</p>
+    </div>
+</div>
+
+<div class="card card-hms shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-danger"><i class="bi bi-shield-exclamation me-1"></i> Patient Clinical Alerts (Unacknowledged & Historical)</h6>
+        <span class="badge bg-danger rounded-pill">{{ alerts.count }} Alerts</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-muted small text-uppercase">
+                <tr>
+                    <th>Severity</th>
+                    <th>Alert Type</th>
+                    <th>Patient</th>
+                    <th>Clinical Warning Message</th>
+                    <th>Timestamp</th>
+                    <th>Status</th>
+                    <th class="text-end">Clinician Sign-off</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in alerts %}
+                <tr class="{% if not a.is_acknowledged and a.severity == 'CRITICAL' %}table-danger{% endif %}">
+                    <td>
+                        {% if a.severity == 'CRITICAL' %}
+                        <span class="badge badge-acuity-red px-2 py-1"><i class="bi bi-exclamation-octagon-fill"></i> CRITICAL</span>
+                        {% else %}
+                        <span class="badge badge-acuity-yellow px-2 py-1">HIGH</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-dark">{{ a.get_alert_type_display }}</span></td>
+                    <td>
+                        <a href="{% url 'patient_detail' a.patient.mrn %}" class="fw-bold text-dark text-decoration-none">
+                            {{ a.patient.full_name }}
+                        </a>
+                        <div class="mono small text-muted">{{ a.patient.mrn }}</div>
+                    </td>
+                    <td class="small">{{ a.message }}</td>
+                    <td class="small text-muted">{{ a.created_at|date:"M d, H:i" }}</td>
+                    <td>
+                        {% if a.is_acknowledged %}
+                        <span class="badge bg-success"><i class="bi bi-check2"></i> Acknowledged</span>
+                        {% else %}
+                        <span class="badge bg-danger">Pending Review</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if not a.is_acknowledged %}
+                        <a href="{% url 'acknowledge_alert' a.id %}" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-check-lg"></i> Acknowledge
+                        </a>
+                        {% else %}
+                        <small class="text-muted">Dr. {{ a.acknowledged_by.last_name|default:a.acknowledged_by.username }}</small>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center py-4 text-muted">No clinical safety alerts recorded. All patient vitals and labs normal.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
